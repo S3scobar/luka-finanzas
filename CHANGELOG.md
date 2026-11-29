@@ -11,10 +11,12 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ### Añadido
 
+- Sonido y vibración opcionales al registrar un movimiento, apagados por defecto; se activan en tu perfil.
 - Llama de ahorro en la pestaña Ahorros: crece y cambia de color según lo aportado en el mes frente a la meta mensual (Brasa, Chispa, Llama, Fuego, Hoguera y Llama azul). El aro mide lo mismo que la llama en cada nivel y no se anima si tu dispositivo pide reducir el movimiento.
 
 ### Cambiado
 
+- Al registrar un gasto o ingreso ya no aparece una ventana que bloquea la pantalla: una ficha con el monto viaja a la lista, la fila nueva aterriza y el saldo se actualiza. Puedes seguir registrando de inmediato; con movimiento reducido solo se desvanece la fila.
 - Aportar a un ahorro y retirarlo ya no cuenta como gasto ni ingreso: es una transferencia que mueve el saldo de la cuenta pero no altera tus totales, presupuestos ni análisis. Los intereses de cada fondo se acumulan aparte y solo al retirarlos se registran como ingreso. Requiere correr la migración `20261128_savings_as_transfers.sql` antes de publicar.
 - El mensaje para empezar la racha se reemplazó por la llama, que ya invita a hacer el primer aporte del mes.
 
