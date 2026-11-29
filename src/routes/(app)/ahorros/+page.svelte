@@ -8,11 +8,12 @@
 	import { formatMoney } from '#lib/services/currencyService.js';
 	import { parseCurrencyInput, formatMoneyInput } from '#lib/currencyFormatter.js';
 	import { SAVING_ICONS, resolveIconClass } from '#lib/icons.js';
-	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone } from '#lib/savings.js';
+	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel } from '#lib/savings.js';
 	import { notifyError } from '#lib/utils.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import IconPicker from '#lib/ui/IconPicker.svelte';
+	import SavingsFlame from '#lib/ui/SavingsFlame.svelte';
 
 	const now = new Date();
 	const cop = (n) => Math.round(n).toLocaleString('es-CO');
@@ -30,12 +31,12 @@
 
 	async function load() {
 		try {
-			const [goals, wallets, dates] = await Promise.all([
+			const [goals, wallets, contributions] = await Promise.all([
 				goalService.getGoals(),
 				walletService.getWallets(),
-				goalService.getContributionDates().catch(() => []) // la racha es un extra: sin ella la pestaña sigue
+				goalService.getContributions().catch(() => []) // racha y llama son extras: sin ellas la pestaña sigue
 			]);
-			d = { goals: goals || [], wallets: wallets || [], dates };
+			d = { goals: goals || [], wallets: wallets || [], contributions };
 			error = '';
 		} catch (err) {
 			error = err?.message || 'Error desconocido';
@@ -60,7 +61,11 @@
 	const total = $derived(funds.reduce((s, f) => s + f.current, 0));
 	const goalSum = $derived(funds.reduce((s, f) => s + Math.max(f.target, f.current), 0));
 	const gain = $derived(funds.reduce((s, f) => s + f.gain, 0));
-	const streak = $derived(savingStreak(d?.dates ?? [], now));
+	const streak = $derived(savingStreak((d?.contributions ?? []).map((c) => c.date), now));
+	const flame = $derived.by(() => {
+		const saved = savedThisMonth(d?.contributions ?? [], now), target = monthlyTarget(funds);
+		return { saved, target, ...flameLevel(saved, target) };
+	});
 
 	// ---------- Hoja del fondo (crear / editar / eliminar) ----------
 	let fundSheet, moveSheet;
@@ -174,6 +179,20 @@
 					<span class="budget-hero-spent">{formatMoney(total)}</span>
 					<span class="budget-hero-limit">en {funds.length} {funds.length === 1 ? 'fondo' : 'fondos'}</span>
 				</div>
+				<div class="sv-flame">
+					<SavingsFlame level={flame.level} pct={flame.pct} name={flame.name} />
+					<div class="sv-flame-text" role="status">
+						<strong>{flame.name}</strong>
+						{#if !flame.saved}
+							<span>Haz un aporte este mes y enciende tu llama</span>
+						{:else if flame.target > 0}
+							<span>{formatMoney(flame.saved)} de {formatMoney(flame.target)} de tu meta del mes</span>
+						{:else}
+							<span>{formatMoney(flame.saved)} aportados este mes</span>
+						{/if}
+						{#if flame.nextName}<small>Faltan {formatMoney(flame.missing)} para {flame.nextName}</small>{/if}
+					</div>
+				</div>
 				{#if goalSum > 0}
 					{@const all = Math.min(100, Math.round((total / goalSum) * 100))}
 					<div class="budget-hero-progress-track" role="progressbar" aria-valuenow={all} aria-valuemin="0" aria-valuemax="100" aria-label="{all}% de todas tus metas">
@@ -184,13 +203,11 @@
 						<span>Faltan {formatMoney(Math.max(0, goalSum - total))}</span>
 					</div>
 				{/if}
-				{#if gain >= 1 || (streak.months && !streak.savedThisMonth) || (!streak.months && funds.length)}
+				{#if gain >= 1 || (streak.months && !streak.savedThisMonth)}
 					<ul class="sv-facts" role="list">
 						{#if gain >= 1}<li><i class="ph-bold ph-trend-up text-success" aria-hidden="true"></i> Tus rendimientos suman ≈ <strong>{formatMoney(gain)}</strong> este mes sin hacer nada</li>{/if}
 						{#if streak.months && !streak.savedThisMonth}
 							<li><i class="ph-bold ph-hourglass-medium" aria-hidden="true"></i> Aporta este mes para no perder tu racha de {streak.months} {streak.months === 1 ? 'mes' : 'meses'}</li>
-						{:else if !streak.months && funds.length}
-							<li><i class="ph-bold ph-fire" aria-hidden="true"></i> Haz un aporte este mes y empieza tu racha de ahorro</li>
 						{/if}
 					</ul>
 				{/if}
@@ -359,6 +376,10 @@
 		font-size: var(--fs-sm); font-weight: 700; color: #c2410c; background: rgb(249 115 22 / 0.12);
 	}
 	.sv-streak.is-risk { color: var(--text-muted); background: var(--bg-hover); }
+	.sv-flame { display: flex; align-items: center; gap: 0.9rem; margin: 0.6rem 0 0.9rem; }
+	.sv-flame-text { display: grid; gap: 0.1rem; min-width: 0; font-size: var(--fs-md); color: var(--text-secondary); }
+	.sv-flame-text strong { font-size: 1.05rem; color: var(--text-main); }
+	.sv-flame-text small { color: var(--text-muted); font-size: var(--fs-sm); }
 	.sv-fill { background: linear-gradient(90deg, #34d399, var(--success)); }
 	.sv-facts { list-style: none; margin: 0.85rem 0 0; padding: 0.75rem 0 0; border-top: 1px solid var(--border); display: grid; gap: 0.45rem; font-size: var(--fs-md); color: var(--text-secondary); }
 	.sv-facts li { padding-left: 1.5rem; text-indent: -1.5rem; }

@@ -30,3 +30,45 @@ export function crossedMilestone(before, after, target) {
   const hit = [100, 75, 50, 25].find((p) => before / target < p / 100 && after / target >= p / 100);
   return hit ?? null;
 }
+
+// Lo aportado en el mes de `now`. `rows` son {date: "YYYY-MM-DD", amount}.
+export function savedThisMonth(rows, now = new Date()) {
+  const key = monthKey(now);
+  return rows.reduce((sum, r) => {
+    const [y, m] = String(r.date).split("-").map(Number);
+    return y * 12 + m - 1 === key ? sum + (Number(r.amount) || 0) : sum;
+  }, 0);
+}
+
+// Meta de aporte del mes: la cuota de cada fondo con fecha; si no tiene fecha, lo que falta repartido en 12 meses.
+// shortcut: el reparto en 12 meses es una referencia, no una promesa; cámbialo si se añade un presupuesto de ahorro.
+export function monthlyTarget(funds) {
+  return funds.reduce((sum, f) => {
+    if (f.done || !(f.target > 0)) return sum;
+    return sum + (f.need ? f.need.perMonth : Math.ceil((f.target - f.current) / 12));
+  }, 0);
+}
+
+// Niveles de la llama según el % de la meta del mes. `from` es el % donde empieza cada nivel.
+export const FLAME_LEVELS = [
+  { name: "Brasa", from: 0 },
+  { name: "Chispa", from: 1 },
+  { name: "Llama", from: 25 },
+  { name: "Fuego", from: 50 },
+  { name: "Hoguera", from: 100 },
+  { name: "Llama azul", from: 150 }
+];
+
+// Nivel de la llama: 0 (Brasa, sin aportes) a 5 (Llama azul). `missing` es lo que falta para subir de nivel.
+export function flameLevel(saved, target) {
+  const pct = target > 0 ? (saved / target) * 100 : 0;
+  const level = saved > 0 ? FLAME_LEVELS.reduce((l, x, i) => (i && pct >= x.from ? i : l), 1) : 0;
+  const next = FLAME_LEVELS[level + 1];
+  return {
+    level,
+    name: FLAME_LEVELS[level].name,
+    pct: Math.round(pct),
+    nextName: next?.name ?? null,
+    missing: next && target > 0 ? Math.max(1, Math.ceil((next.from / 100) * target - saved)) : 0
+  };
+}
