@@ -1,7 +1,7 @@
 // Ahorros: racha, cuota mensual hacia la meta, rendimiento e hitos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel } from "../src/lib/savings.js";
+import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, splitWithdrawal } from "../src/lib/savings.js";
 
 const now = new Date(2026, 10, 23); // 23 nov 2026
 
@@ -57,4 +57,13 @@ test("nivel de la llama: Brasa sin aportes, sube por % de la meta y dice cuánto
   assert.equal(flameLevel(100000, 100000).name, "Hoguera");
   assert.deepEqual(flameLevel(200000, 100000), { level: 5, name: "Llama azul", pct: 200, nextName: null, missing: 0 });
   assert.equal(flameLevel(5000, 0).level, 1); // sin meta, un aporte ya enciende la chispa
+});
+
+test("retiro: los intereses van como ingreso y el resto como transferencia, en proporción", () => {
+  assert.deepEqual(splitWithdrawal(1100000, 1100000, 100000), { interest: 100000, principal: 1000000 }); // retiro total
+  assert.deepEqual(splitWithdrawal(550000, 1100000, 100000), { interest: 50000, principal: 500000 }); // la mitad
+  assert.deepEqual(splitWithdrawal(200000, 1000000, 0), { interest: 0, principal: 200000 }); // sin intereses
+  assert.deepEqual(splitWithdrawal(5000, 0, 0), { interest: 0, principal: 5000 });
+  const { interest, principal } = splitWithdrawal(333333, 1000001, 77777);
+  assert.equal(interest + principal, 333333); // nunca pierde ni inventa dinero
 });
