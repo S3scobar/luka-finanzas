@@ -1,10 +1,10 @@
 <script>
 	// Registro rápido de gastos e ingresos (antes components/quickExpenseBar.js + modalCategoryPicker.js)
-	import { fade } from 'svelte/transition';
 	import { CURRENCIES } from '#lib/services/currencyService.js';
 	import { transactionService } from '#lib/services/transactionService.js';
 	import { creditCardService } from '#lib/services/creditCardService.js';
 	import { resolveIconClass } from '#lib/icons.js';
+	import { snapshot, playRegistro, signedLabel } from '#lib/registroFx.js';
 	import Sheet from './Sheet.svelte';
 
 	let { wallets, categories, creditCards = [], onsaved } = $props();
@@ -18,7 +18,8 @@
 	let amountText = $state('');
 	let installments = $state(1);
 	let zeroInt = $state(false);
-	let saving = $state(null); // { amount, type } mientras se guarda
+	let saving = false; // evita registros duplicados mientras responde el servidor
+	let status = $state(''); // anuncio para lectores de pantalla
 	let error = $state('');
 	let titleInput, amountInput, picker;
 
@@ -49,7 +50,7 @@
 		e.currentTarget.value = amountText;
 	}
 
-	async function save(categoryId) {
+	async function save(categoryId, btn) {
 		if (saving) return; // evita registros duplicados por doble toque
 		error = '';
 		if (!title.trim()) {
@@ -60,8 +61,8 @@
 			error = 'Ingresa un valor válido mayor a 0.';
 			return amountInput.focus();
 		}
-		saving = { amount, type };
-		const minDelay = new Promise((r) => setTimeout(r, 600)); // la animación se alcanza a ver
+		saving = true;
+		const sent = { amount, type };
 		try {
 			await (card
 				? creditCardService.addPurchase({
@@ -74,14 +75,16 @@
 						is_zero_interest: installments > 1 && zeroInt
 					})
 				: transactionService.addTransaction({ wallet_id: wallet?.id, category_id: categoryId, type, title: title.trim(), amount }));
-			await minDelay;
+			const snap = snapshot(); // antes de vaciar el monto y recargar la lista
 			title = amountText = '';
 			zeroInt = false;
 			onsaved?.();
+			playRegistro({ ...sent, btn, snap });
+			status = `${sent.type === 'income' ? 'Ingreso' : 'Gasto'} registrado: ${signedLabel(sent.type, sent.amount)}`;
 		} catch (err) {
 			error = err?.message || 'Error al registrar.';
 		} finally {
-			saving = null;
+			saving = false;
 		}
 	}
 </script>
@@ -161,7 +164,7 @@
 	<p class="qb-k qb-hint">Toca una categoría para guardar</p>
 	<div class="qb-cats">
 		{#each isExpense ? favorites : typeCats.slice(0, 4) as cat (cat.id)}
-			<button type="button" class="qb-cat" title={cat.name} onclick={() => save(cat.id)}>
+			<button type="button" class="qb-cat" title={cat.name} onclick={(e) => save(cat.id, e.currentTarget)}>
 				<span class="qb-tile" style:--c={cat.color}><i class={icon(cat)} aria-hidden="true"></i></span>
 				<span class="qb-name">{cat.name}</span>
 			</button>
@@ -186,24 +189,7 @@
 	</div>
 </Sheet>
 
-{#if saving}
-	<div class="expense-anim-overlay" out:fade={{ duration: 250 }} role="status">
-		<div class="expense-anim-card" class:is-expense={saving.type === 'expense'} class:is-income={saving.type === 'income'}>
-			<div class="anim-illustration" aria-hidden="true">
-				<span class="flying-particle particle-1"><i class="ph-bold {saving.type === 'expense' ? 'ph-money' : 'ph-coins'}"></i></span>
-				<span class="flying-particle particle-2"><i class="ph-bold {saving.type === 'expense' ? 'ph-coins' : 'ph-money'}"></i></span>
-				<span class="flying-particle particle-3"><i class="ph-bold {saving.type === 'expense' ? 'ph-trend-down' : 'ph-hand-coins'}"></i></span>
-				<div class="wallet-anim-box"><i class="ph-duotone ph-wallet"></i></div>
-			</div>
-			<div class="anim-text-wrap">
-				<span class="anim-amount" class:text-danger={saving.type === 'expense'} class:text-success={saving.type === 'income'}>
-					{saving.type === 'expense' ? '-' : '+'} $ {saving.amount.toLocaleString('es-CO')}
-				</span>
-				<span class="anim-label">{saving.type === 'expense' ? 'Registrando gasto...' : 'Sumando a tus ingresos...'}</span>
-			</div>
-		</div>
-	</div>
-{/if}
+<p class="sr-only" role="status">{status}</p>
 
 <style>
 	.qb { --tint: 244, 63, 94; --tone: var(--danger); display: grid; gap: 0.9rem; }

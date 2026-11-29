@@ -46,6 +46,7 @@ create table public.transactions (
   title text not null,
   amount numeric not null check (amount > 0),
   transaction_date date not null default current_date,
+  is_transfer boolean not null default false, -- dinero que solo cambia de lugar (ahorro): mueve el saldo, no es ingreso ni gasto
   created_at timestamptz not null default timezone('utc', now())
 );
 
@@ -110,6 +111,7 @@ create table public.saving_goals (
   target_date date,
   icon text default 'fa-bullseye',
   yield_rate numeric default 0,
+  yield_earned numeric not null default 0 check (yield_earned >= 0), -- intereses acumulados aún sin retirar
   last_yield_date timestamptz default now(),
   created_at timestamptz not null default timezone('utc', now())
 );

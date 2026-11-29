@@ -29,7 +29,7 @@ export const budgetService = {
     // Gastos del mes agrupados por categoría
     const expensesByCategory = new Map();
     for (const t of transactions || []) {
-      if (t.type !== "expense") continue;
+      if (t.type !== "expense" || t.is_transfer) continue;
       const catId = t.category_id || t.category?.id;
       if (!catId) continue;
       if (!expensesByCategory.has(catId)) expensesByCategory.set(catId, []);

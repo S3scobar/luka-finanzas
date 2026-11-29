@@ -99,7 +99,7 @@ La pestaña **Crédito** tiene dos secciones, porque funcionan distinto.
 ### 3.6. Ahorros (Cajitas y Metas)
 * Fondos con meta (monto objetivo y fecha opcional) o sin ella.
 * **Rendimiento opcional** por tasa efectiva anual: los intereses se liquidan por días completos transcurridos con interés compuesto cada vez que se consultan los fondos.
-* Aportes que descuentan de la billetera elegida (se registran como gasto de ahorro) y retiros que regresan el dinero a una billetera (se registran como ingreso).
+* Aportes que descuentan de la billetera elegida y retiros que la regresan: son transferencias, no cuentan como gasto ni ingreso. Cada fondo acumula sus intereses aparte y solo al retirarlos se registran como ingreso ("Rendimientos: …"); el retiro reparte lo que sale entre aporte e intereses en proporción.
 * Barra de progreso hacia la meta.
 
 ### 3.7. Análisis
@@ -309,6 +309,7 @@ El proyecto se construyó en iteraciones cortas, cada una con su versión, su et
 | 3.4.0 | 27 nov | Borrar deslizando y categorías de deuda |
 | 3.4.1 | 27 nov | Hotfix: la hoja de pago de tarjetas rompía Crédito |
 | 3.4.2 | 27 nov | Licencia de código visible, flujo de trabajo y plantillas |
+| 3.5.0 | 28 nov | Llama de ahorro, ahorro como transferencia y recompensa al registrar |
 
 **Flujo de ramas:** Git Flow con `main` (solo versiones etiquetadas), `develop`, `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, fusionadas con `--no-ff`. **Commits:** Conventional Commits atómicos. **Versiones:** SemVer, con la etiqueta como fuente de verdad. Todo está en [CONTRIBUTING.md](CONTRIBUTING.md); cómo se reconstruyó el historial, en [docs/HISTORIAL.md](docs/HISTORIAL.md).
 
