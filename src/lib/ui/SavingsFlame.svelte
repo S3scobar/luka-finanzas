@@ -75,11 +75,11 @@
 	.body { transform-box: fill-box; transform-origin: 50% 100%; }
 	.pulse { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; }
 
-	/* Sin movimiento por defecto: solo se anima si la persona no pidió reducirlo. El parpadeo dura menos de 5 s y reposa (WCAG 2.2.2). */
+	/* Sin movimiento por defecto: solo se anima si la persona no pidió reducirlo en su dispositivo. */
 	@media (prefers-reduced-motion: no-preference) {
 		.sf-svg { animation: sf-pop 0.28s var(--sf-ease) both; }
-		.body { animation: sf-flick 1.6s ease-in-out 3; }
-		.ember { animation: sf-rise 1.5s ease-out var(--delay) 2 both; }
+		.body { animation: sf-flick 1.6s ease-in-out infinite; }
+		.ember { animation: sf-rise 1.5s ease-out var(--delay) infinite both; }
 		.pulse { animation: sf-pulse 0.52s var(--sf-ease) both; }
 	}
 	@keyframes sf-pop { from { opacity: 0; transform: scale(0.88); } }

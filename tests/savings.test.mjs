@@ -35,6 +35,9 @@ test("aportado en el mes: solo suma el mes actual", () => {
   const rows = [{ date: "2026-11-02", amount: 50000 }, { date: "2026-11-20", amount: "25000" }, { date: "2026-10-30", amount: 99999 }];
   assert.equal(savedThisMonth(rows, now), 75000);
   assert.equal(savedThisMonth([], now), 0);
+  // un retiro (negativo) resta y nunca deja el mes por debajo de 0
+  assert.equal(savedThisMonth([...rows, { date: "2026-11-21", amount: -30000 }], now), 45000);
+  assert.equal(savedThisMonth([{ date: "2026-11-02", amount: 1000 }, { date: "2026-11-03", amount: -9000 }], now), 0);
 });
 
 test("meta del mes: cuota con fecha, o lo que falta entre 12 meses; ignora fondos completos", () => {

@@ -17,6 +17,11 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 - El mensaje para empezar la racha se reemplazó por la llama, que ya invita a hacer el primer aporte del mes.
 
+### Corregido
+
+- La llama cuenta el ahorro neto del mes: un retiro la baja y ya no la sube.
+- La llama sigue moviéndose mientras miras la pantalla, salvo que tu dispositivo pida reducir el movimiento.
+
 ## [3.4.2] - 2026-11-27
 
 ### Añadido
