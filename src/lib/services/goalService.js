@@ -255,18 +255,18 @@ export const goalService = {
     if (error) throw error;
   },
 
-  // Fechas de los aportes de los últimos 24 meses (para la racha); solo trae la columna de fecha
-  async getContributionDates() {
+  // Aportes de los últimos 24 meses ({date, amount}) para la racha y la llama; solo trae esas dos columnas
+  async getContributions() {
     const since = new Date();
     since.setMonth(since.getMonth() - 24, 1);
     const { data, error } = await supabase
       .from("transactions")
-      .select("transaction_date")
+      .select("transaction_date, amount")
       .eq("type", "expense")
       .ilike("title", "Ahorro%")
       .gte("transaction_date", since.toLocaleDateString("en-CA"));
     if (error) throw error;
-    return (data || []).map((t) => t.transaction_date);
+    return (data || []).map((t) => ({ date: t.transaction_date, amount: Number(t.amount) || 0 }));
   },
 
   // Elimina el fondo (no devuelve el dinero a ninguna billetera)
