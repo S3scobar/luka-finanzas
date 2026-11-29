@@ -12,7 +12,7 @@ export function last12(txs, toBase, now = new Date()) {
   const byKey = new Map(keys.map((m) => [m.key, m]));
   for (const t of txs) {
     const m = byKey.get(String(t.transaction_date).slice(0, 7));
-    if (!m) continue;
+    if (!m || t.is_transfer) continue;
     m[t.type === "income" ? "income" : "expense"] += toBase(t);
     m.count++;
   }

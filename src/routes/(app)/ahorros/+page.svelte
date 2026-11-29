@@ -8,7 +8,7 @@
 	import { formatMoney } from '#lib/services/currencyService.js';
 	import { parseCurrencyInput, formatMoneyInput } from '#lib/currencyFormatter.js';
 	import { SAVING_ICONS, resolveIconClass } from '#lib/icons.js';
-	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel } from '#lib/savings.js';
+	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, splitWithdrawal } from '#lib/savings.js';
 	import { notifyError } from '#lib/utils.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
@@ -54,7 +54,8 @@
 				pct: target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0,
 				done: target > 0 && current >= target,
 				need: monthlyNeeded(current, target, g.target_date, now),
-				gain: monthlyYield(current, Number(g.yield_rate))
+				gain: monthlyYield(current, Number(g.yield_rate)),
+				earned: Number(g.yield_earned) || 0
 			};
 		})
 	);
@@ -124,6 +125,8 @@
 	}
 	const moveAmount = $derived(f.mode ? parseCurrencyInput(f.amountText) : 0);
 	const after = $derived(f.fund ? Math.max(0, f.fund.current + (f.mode === 'add' ? moveAmount : -moveAmount)) : 0);
+	// Al retirar, la parte de intereses entra como ingreso y el resto es una transferencia
+	const interestOut = $derived(f.mode === 'out' && f.fund ? splitWithdrawal(moveAmount, f.fund.current, f.fund.earned).interest : 0);
 	const chips = $derived.by(() => {
 		if (!f.fund) return [];
 		if (f.mode === 'out') return [['Todo', f.fund.current], ['La mitad', Math.round(f.fund.current / 2)]].filter(([, v]) => v > 0);
@@ -218,7 +221,7 @@
 				<div class="section-header">
 					<div>
 						<h3 id="sv-title"><i class="ph-duotone ph-piggy-bank" aria-hidden="true"></i> Tus fondos</h3>
-						<p>Cada aporte sale de una cuenta y se registra como gasto de ahorro.</p>
+						<p>Cada aporte sale de una cuenta y pasa a tu ahorro como transferencia, no como gasto.</p>
 					</div>
 					<button type="button" class="btn btn-primary btn-sm" onclick={() => openFund()}><i class="ph-bold ph-plus" aria-hidden="true"></i> Nuevo</button>
 				</div>
@@ -273,6 +276,7 @@
 											{#if g.need}<br /><span class:is-late={g.need.months === 0}>{g.need.months === 0 ? 'La fecha ya pasó: ajústala o completa hoy' : `Ahorra ${formatMoney(g.need.perMonth)} al mes y lo logras`}</span>{/if}
 										{/if}
 										{#if g.gain >= 1}<br /><span class="text-success">+≈ {formatMoney(g.gain)} al mes en rendimientos</span>{/if}
+										{#if g.earned >= 1}<br /><span class="text-success">Intereses ganados: {formatMoney(g.earned)}</span>{/if}
 									</p>
 
 									<div class="sv-actions">
@@ -324,7 +328,7 @@
 					<div class="form-group">
 						<label for="fd-from">Sale de</label>
 						<select id="fd-from" bind:value={f.wallet_id}>{#each d?.wallets ?? [] as w (w.id)}<option value={w.id}>{w.name} ({formatMoney(w.balance, w.currency)})</option>{/each}</select>
-						<small class="profile-help">Se descuenta de esa cuenta y queda como gasto de ahorro.</small>
+						<small class="profile-help">Se descuenta de esa cuenta y pasa a tu ahorro como transferencia.</small>
 					</div>
 				{/if}
 			{/if}
@@ -358,11 +362,12 @@
 				<span>Quedarías en <strong>{formatMoney(after)}</strong> · {f.fund.pct}% → {pa}%</span>
 				<span class="sv-bar"><span class="sv-bar-fill" style:width="{pa}%"></span></span>
 			</div>
+			{#if interestOut >= 1}<small class="profile-help">{formatMoney(interestOut)} de lo que retiras son intereses y cuentan como ingreso; el resto es tu dinero que vuelve a la cuenta.</small>{/if}
 		{/if}
 		<div class="form-group">
 			<label for="mv-wallet">{f.mode === 'out' ? 'Entra a' : 'Sale de'}</label>
 			<select id="mv-wallet" bind:value={f.wallet_id} required>{#each d?.wallets ?? [] as w (w.id)}<option value={w.id}>{w.name} ({formatMoney(w.balance, w.currency)})</option>{/each}</select>
-			<small class="profile-help">{f.mode === 'out' ? 'Se suma a esa cuenta como ingreso.' : 'Se descuenta de esa cuenta y queda como gasto de ahorro.'}</small>
+			<small class="profile-help">{f.mode === 'out' ? 'Se suma a esa cuenta. Lo que aportaste es una transferencia; solo los intereses cuentan como ingreso.' : 'Se descuenta de esa cuenta y pasa a tu ahorro. Es una transferencia, no cuenta como gasto.'}</small>
 		</div>
 		{#if formError}<div class="alert-error" role="alert">{formError}</div>{/if}
 		<button class="btn btn-primary btn-block sheet-submit" disabled={busy}>{f.mode === 'out' ? 'Retirar' : 'Guardar aporte'}</button>

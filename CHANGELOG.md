@@ -15,6 +15,7 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ### Cambiado
 
+- Aportar a un ahorro y retirarlo ya no cuenta como gasto ni ingreso: es una transferencia que mueve el saldo de la cuenta pero no altera tus totales, presupuestos ni análisis. Los intereses de cada fondo se acumulan aparte y solo al retirarlos se registran como ingreso. Requiere correr la migración `20261128_savings_as_transfers.sql` antes de publicar.
 - El mensaje para empezar la racha se reemplazó por la llama, que ya invita a hacer el primer aporte del mes.
 
 ### Corregido

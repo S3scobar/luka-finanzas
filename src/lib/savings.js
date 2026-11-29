@@ -72,3 +72,12 @@ export function flameLevel(saved, target) {
     missing: next && target > 0 ? Math.max(1, Math.ceil((next.from / 100) * target - saved)) : 0
   };
 }
+
+// Reparte un retiro entre intereses (cuentan como ingreso) y aporte (solo una transferencia).
+// Es proporcional a lo que hay en el fondo: retirar la mitad saca la mitad de los intereses.
+export function splitWithdrawal(amount, total, earned) {
+  const out = Math.max(0, Number(amount) || 0);
+  if (!(total > 0) || !(earned > 0)) return { interest: 0, principal: out };
+  const interest = Math.min(earned, out, Math.round((out * earned) / total));
+  return { interest, principal: out - interest };
+}

@@ -3,7 +3,8 @@
 
 const dayOf = (t) => Number(String(t.transaction_date).slice(8, 10));
 const sum = (list, toBase) => list.reduce((s, t) => s + toBase(t), 0);
-const byType = (txs, type) => txs.filter((t) => t.type === type);
+// Las transferencias (p. ej. mover dinero a un fondo de ahorro) no son ingreso ni gasto
+const byType = (txs, type) => txs.filter((t) => t.type === type && !t.is_transfer);
 
 export function summarize(txs, toBase) {
   const income = sum(byType(txs, "income"), toBase);
@@ -74,7 +75,7 @@ export function monthlyTotals(txs, toBase) {
   const months = Array.from({ length: 12 }, () => ({ income: 0, expense: 0, count: 0 }));
   for (const t of txs) {
     const m = months[Number(String(t.transaction_date).slice(5, 7)) - 1];
-    if (!m) continue;
+    if (!m || t.is_transfer) continue;
     m[t.type === "income" ? "income" : "expense"] += toBase(t);
     m.count++;
   }
