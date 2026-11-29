@@ -7,6 +7,16 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 > Las versiones anteriores a la 3.0.0 se numeraron después de ocurrir, al ordenar el historial
 > (ver [docs/HISTORIAL.md](docs/HISTORIAL.md)). Las fechas son las del desarrollo real.
 
+## [Sin publicar]
+
+### Añadido
+
+- Llama de ahorro en la pestaña Ahorros: crece y cambia de color según lo aportado en el mes frente a la meta mensual (Brasa, Chispa, Llama, Fuego, Hoguera y Llama azul). El aro mide lo mismo que la llama en cada nivel y no se anima si tu dispositivo pide reducir el movimiento.
+
+### Cambiado
+
+- El mensaje para empezar la racha se reemplazó por la llama, que ya invita a hacer el primer aporte del mes.
+
 ## [3.4.2] - 2026-11-27
 
 ### Añadido
