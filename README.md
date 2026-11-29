@@ -99,7 +99,7 @@ La pestaña **Crédito** tiene dos secciones, porque funcionan distinto.
 ### 3.6. Ahorros (Cajitas y Metas)
 * Fondos con meta (monto objetivo y fecha opcional) o sin ella.
 * **Rendimiento opcional** por tasa efectiva anual: los intereses se liquidan por días completos transcurridos con interés compuesto cada vez que se consultan los fondos.
-* Aportes que descuentan de la billetera elegida (se registran como gasto de ahorro) y retiros que regresan el dinero a una billetera (se registran como ingreso).
+* Aportes que descuentan de la billetera elegida y retiros que la regresan: son transferencias, no cuentan como gasto ni ingreso. Cada fondo acumula sus intereses aparte y solo al retirarlos se registran como ingreso ("Rendimientos: …"); el retiro reparte lo que sale entre aporte e intereses en proporción.
 * Barra de progreso hacia la meta.
 
 ### 3.7. Análisis
