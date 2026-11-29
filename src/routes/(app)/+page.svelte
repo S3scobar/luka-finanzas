@@ -55,7 +55,7 @@
 		const currency = new Map(d.wallets.map((w) => [w.id, w.currency]));
 		const cardWallets = new Set(d.creditCards.map((c) => c.wallet_id));
 		const toBase = (amount, walletId) => convert(amount, currency.get(walletId), d.base, d.rates);
-		const sum = (t) => d.transactions.filter((x) => x.type === t).reduce((s, x) => s + toBase(x.amount, x.wallet_id), 0);
+		const sum = (t) => d.transactions.filter((x) => x.type === t && !x.is_transfer).reduce((s, x) => s + toBase(x.amount, x.wallet_id), 0);
 		const income = sum('income');
 		const expense = sum('expense');
 		return {
@@ -213,7 +213,7 @@
 						{#each visible as t, i (t.id)}
 							{@const expense = t.type === 'expense'}
 							{@const color = t.category?.color || '#94A3B8'}
-							{@const kind = expense ? 'gasto' : 'ingreso'}
+							{@const kind = t.is_transfer ? 'transferencia' : expense ? 'gasto' : 'ingreso'}
 							<!-- Deslizar a la izquierda muestra «Eliminar»; el botón existe siempre, así que Tab o un lector de pantalla también lo alcanzan -->
 							<li class="swipe-reveal" transition:slide={{ duration: 220 }} use:peek={i === 0 && !peeked} onfocusout={(e) => !e.currentTarget.contains(e.relatedTarget) && e.currentTarget.scrollTo({ left: 0 })}>
 								<div class="transaction-item swipe-content">
