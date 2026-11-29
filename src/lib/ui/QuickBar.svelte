@@ -4,8 +4,9 @@
 	import { transactionService } from '#lib/services/transactionService.js';
 	import { creditCardService } from '#lib/services/creditCardService.js';
 	import { resolveIconClass } from '#lib/icons.js';
-	import { snapshot, playRegistro, signedLabel } from '#lib/registroFx.js';
+	import { isRapid, MIN_SHOW_MS } from '#lib/registroFx.js';
 	import Sheet from './Sheet.svelte';
+	import RegistroOverlay from './RegistroOverlay.svelte';
 
 	let { wallets, categories, creditCards = [], onsaved } = $props();
 
@@ -19,7 +20,8 @@
 	let installments = $state(1);
 	let zeroInt = $state(false);
 	let saving = false; // evita registros duplicados mientras responde el servidor
-	let status = $state(''); // anuncio para lectores de pantalla
+	let fx = $state(null); // ventana de registro a pantalla completa
+	let lastFx = null;
 	let error = $state('');
 	let titleInput, amountInput, picker;
 
@@ -50,7 +52,7 @@
 		e.currentTarget.value = amountText;
 	}
 
-	async function save(categoryId, btn) {
+	async function save(categoryId) {
 		if (saving) return; // evita registros duplicados por doble toque
 		error = '';
 		if (!title.trim()) {
@@ -62,7 +64,11 @@
 			return amountInput.focus();
 		}
 		saving = true;
-		const sent = { amount, type };
+		const cat = categories.find((c) => c.id === categoryId);
+		const now = Date.now();
+		fx = { type, amount, cat: { name: cat?.name ?? '', color: cat?.color || 'var(--primary)', icon: icon(cat ?? {}) }, wallet: wallet?.name, done: false, rapid: isRapid(now, lastFx) };
+		lastFx = now;
+		const minShow = new Promise((r) => setTimeout(r, fx.rapid || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MIN_SHOW_MS));
 		try {
 			await (card
 				? creditCardService.addPurchase({
@@ -75,13 +81,13 @@
 						is_zero_interest: installments > 1 && zeroInt
 					})
 				: transactionService.addTransaction({ wallet_id: wallet?.id, category_id: categoryId, type, title: title.trim(), amount }));
-			const snap = snapshot(); // antes de vaciar el monto y recargar la lista
 			title = amountText = '';
 			zeroInt = false;
 			onsaved?.();
-			playRegistro({ ...sent, btn, snap });
-			status = `${sent.type === 'income' ? 'Ingreso' : 'Gasto'} registrado: ${signedLabel(sent.type, sent.amount)}`;
+			await minShow; // la animación se alcanza a ver aunque el servidor responda al instante
+			if (fx) fx.done = true;
 		} catch (err) {
+			fx = null;
 			error = err?.message || 'Error al registrar.';
 		} finally {
 			saving = false;
@@ -164,7 +170,7 @@
 	<p class="qb-k qb-hint">Toca una categoría para guardar</p>
 	<div class="qb-cats">
 		{#each isExpense ? favorites : typeCats.slice(0, 4) as cat (cat.id)}
-			<button type="button" class="qb-cat" title={cat.name} onclick={(e) => save(cat.id, e.currentTarget)}>
+			<button type="button" class="qb-cat" title={cat.name} onclick={() => save(cat.id)}>
 				<span class="qb-tile" style:--c={cat.color}><i class={icon(cat)} aria-hidden="true"></i></span>
 				<span class="qb-name">{cat.name}</span>
 			</button>
@@ -189,7 +195,7 @@
 	</div>
 </Sheet>
 
-<p class="sr-only" role="status">{status}</p>
+{#if fx}<RegistroOverlay {fx} onclose={() => (fx = null)} />{/if}
 
 <style>
 	.qb { --tint: 244, 63, 94; --tone: var(--danger); display: grid; gap: 0.9rem; }

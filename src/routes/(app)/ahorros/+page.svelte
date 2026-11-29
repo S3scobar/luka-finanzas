@@ -8,7 +8,7 @@
 	import { formatMoney } from '#lib/services/currencyService.js';
 	import { parseCurrencyInput, formatMoneyInput } from '#lib/currencyFormatter.js';
 	import { SAVING_ICONS, resolveIconClass } from '#lib/icons.js';
-	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, splitWithdrawal } from '#lib/savings.js';
+	import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, flamePhrase, splitWithdrawal } from '#lib/savings.js';
 	import { notifyError } from '#lib/utils.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
@@ -184,17 +184,10 @@
 				</div>
 				<div class="sv-flame">
 					<SavingsFlame level={flame.level} pct={flame.pct} name={flame.name} />
-					<div class="sv-flame-text" role="status">
-						<strong>{flame.name}</strong>
-						{#if !flame.saved}
-							<span>Haz un aporte este mes y enciende tu llama</span>
-						{:else if flame.target > 0}
-							<span>{formatMoney(flame.saved)} de {formatMoney(flame.target)} de tu meta del mes</span>
-						{:else}
-							<span>{formatMoney(flame.saved)} aportados este mes</span>
-						{/if}
-						{#if flame.nextName}<small>Faltan {formatMoney(flame.missing)} para {flame.nextName}</small>{/if}
-					</div>
+					<p class="sv-flame-text" role="status">
+						{#if flame.saved}<strong>{formatMoney(flame.saved)}</strong> ahorrados este mes.{/if}
+						{flamePhrase(flame.level)}
+					</p>
 				</div>
 				{#if goalSum > 0}
 					{@const all = Math.min(100, Math.round((total / goalSum) * 100))}
@@ -382,9 +375,8 @@
 	}
 	.sv-streak.is-risk { color: var(--text-muted); background: var(--bg-hover); }
 	.sv-flame { display: flex; align-items: center; gap: 0.9rem; margin: 0.6rem 0 0.9rem; }
-	.sv-flame-text { display: grid; gap: 0.1rem; min-width: 0; font-size: var(--fs-md); color: var(--text-secondary); }
-	.sv-flame-text strong { font-size: 1.05rem; color: var(--text-main); }
-	.sv-flame-text small { color: var(--text-muted); font-size: var(--fs-sm); }
+	.sv-flame-text { margin: 0; min-width: 0; font-size: var(--fs-md); line-height: 1.4; color: var(--text-secondary); text-wrap: pretty; }
+	.sv-flame-text strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
 	.sv-fill { background: linear-gradient(90deg, #34d399, var(--success)); }
 	.sv-facts { list-style: none; margin: 0.85rem 0 0; padding: 0.75rem 0 0; border-top: 1px solid var(--border); display: grid; gap: 0.45rem; font-size: var(--fs-md); color: var(--text-secondary); }
 	.sv-facts li { padding-left: 1.5rem; text-indent: -1.5rem; }
