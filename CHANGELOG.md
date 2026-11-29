@@ -9,6 +9,8 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [3.5.1] - 2026-11-29
+
 ### Cambiado
 
 - Vuelve la animación a pantalla completa al registrar, renovada: la cartera suelta o recibe monedas, el monto sube contando y un aro con chulo confirma el registro. Cubre la espera del servidor, se cierra sola o al tocarla, y si falla el guardado no celebra.
