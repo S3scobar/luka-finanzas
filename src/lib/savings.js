@@ -31,13 +31,13 @@ export function crossedMilestone(before, after, target) {
   return hit ?? null;
 }
 
-// Lo aportado en el mes de `now`. `rows` son {date: "YYYY-MM-DD", amount}.
+// Ahorro neto del mes de `now`: aportes menos retiros, sin bajar de 0. `rows` son {date: "YYYY-MM-DD", amount} (retiro = negativo).
 export function savedThisMonth(rows, now = new Date()) {
   const key = monthKey(now);
-  return rows.reduce((sum, r) => {
+  return Math.max(0, rows.reduce((sum, r) => {
     const [y, m] = String(r.date).split("-").map(Number);
     return y * 12 + m - 1 === key ? sum + (Number(r.amount) || 0) : sum;
-  }, 0);
+  }, 0));
 }
 
 // Meta de aporte del mes: la cuota de cada fondo con fecha; si no tiene fecha, lo que falta repartido en 12 meses.

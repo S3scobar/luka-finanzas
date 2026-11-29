@@ -61,7 +61,7 @@
 	const total = $derived(funds.reduce((s, f) => s + f.current, 0));
 	const goalSum = $derived(funds.reduce((s, f) => s + Math.max(f.target, f.current), 0));
 	const gain = $derived(funds.reduce((s, f) => s + f.gain, 0));
-	const streak = $derived(savingStreak((d?.contributions ?? []).map((c) => c.date), now));
+	const streak = $derived(savingStreak((d?.contributions ?? []).filter((c) => c.amount > 0).map((c) => c.date), now));
 	const flame = $derived.by(() => {
 		const saved = savedThisMonth(d?.contributions ?? [], now), target = monthlyTarget(funds);
 		return { saved, target, ...flameLevel(saved, target) };

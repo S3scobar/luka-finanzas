@@ -255,18 +255,17 @@ export const goalService = {
     if (error) throw error;
   },
 
-  // Aportes de los últimos 24 meses ({date, amount}) para la racha y la llama; solo trae esas dos columnas
+  // Movimientos de ahorro de los últimos 24 meses ({date, amount}) para la racha y la llama: aportes en positivo, retiros en negativo
   async getContributions() {
     const since = new Date();
     since.setMonth(since.getMonth() - 24, 1);
     const { data, error } = await supabase
       .from("transactions")
-      .select("transaction_date, amount")
-      .eq("type", "expense")
-      .ilike("title", "Ahorro%")
+      .select("transaction_date, amount, type")
+      .or("and(type.eq.expense,title.ilike.Ahorro*),and(type.eq.income,title.ilike.Retiro de Ahorro*)")
       .gte("transaction_date", since.toLocaleDateString("en-CA"));
     if (error) throw error;
-    return (data || []).map((t) => ({ date: t.transaction_date, amount: Number(t.amount) || 0 }));
+    return (data || []).map((t) => ({ date: t.transaction_date, amount: (Number(t.amount) || 0) * (t.type === "income" ? -1 : 1) }));
   },
 
   // Elimina el fondo (no devuelve el dinero a ninguna billetera)
