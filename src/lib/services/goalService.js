@@ -2,6 +2,7 @@
 import { supabase, requireUserId } from "../supabaseClient.js";
 import { transactionService } from "./transactionService.js";
 import { categoryService } from "./categoryService.js";
+import { splitWithdrawal } from "../savings.js";
 
 // Rendimiento pendiente de un fondo: convierte la tasa E.A. a diaria y la compone por los días completos transcurridos
 function calculatePendingYield(goal) {
@@ -28,8 +29,10 @@ function calculatePendingYield(goal) {
   // La fecha avanza solo los días liquidados para no perder las horas sobrantes
   const updatedDate = new Date(lastDate.getTime() + daysPassed * msPerDay).toISOString();
 
+  const rounded = Math.round(newAmount); // pesos enteros
   return {
-    newAmount: Math.round(newAmount), // pesos enteros
+    newAmount: rounded,
+    earned: rounded - Math.round(currentAmount), // lo ganado en estos días: se acumula en yield_earned
     updatedDate
   };
 }
@@ -54,6 +57,7 @@ export const goalService = {
       if (!yieldResult) continue;
 
       goal.current_amount = yieldResult.newAmount;
+      goal.yield_earned = (Number(goal.yield_earned) || 0) + yieldResult.earned;
       goal.last_yield_date = yieldResult.updatedDate;
 
       pendingUpdates.push(
@@ -61,6 +65,7 @@ export const goalService = {
           .from("saving_goals")
           .update({
             current_amount: yieldResult.newAmount,
+            yield_earned: goal.yield_earned,
             last_yield_date: yieldResult.updatedDate
           })
           .eq("id", goal.id)
@@ -113,7 +118,7 @@ export const goalService = {
 
     if (error) throw error;
 
-    // El dinero inicial sale de la cuenta elegida y queda como gasto de ahorro
+    // El dinero inicial sale de la cuenta elegida hacia el fondo: es una transferencia, no un gasto
     if (initialAmount > 0 && wallet_id) {
       const categoryId = await categoryService.resolveCategoryId(userId, "expense", "%ahorro%");
 
@@ -122,14 +127,15 @@ export const goalService = {
         category_id: categoryId,
         type: "expense",
         title: `Ahorro Inicial: ${title.trim()}`,
-        amount: initialAmount
+        amount: initialAmount,
+        is_transfer: true
       });
     }
 
     return data;
   },
 
-  // Aporte a un fondo: sale de la billetera y queda como gasto de ahorro
+  // Aporte a un fondo: sale de la billetera como transferencia (no cuenta como gasto)
   async contributeToGoal(goal_id, amount, wallet_id) {
     const userId = await requireUserId();
 
@@ -152,9 +158,11 @@ export const goalService = {
 
     // Primero se liquidan los rendimientos pendientes
     let baseAmount = Number(goal.current_amount);
+    let earned = Number(goal.yield_earned) || 0;
     const yieldResult = calculatePendingYield(goal);
     if (yieldResult) {
       baseAmount = yieldResult.newAmount;
+      earned += yieldResult.earned;
     }
 
     const newAmount = baseAmount + contribution;
@@ -164,6 +172,7 @@ export const goalService = {
       .from("saving_goals")
       .update({
         current_amount: newAmount,
+        yield_earned: earned,
         last_yield_date: nowIso
       })
       .eq("id", goal_id)
@@ -179,13 +188,14 @@ export const goalService = {
       category_id: categoryId,
       type: "expense",
       title: `Ahorro: ${goal.title}`,
-      amount: contribution
+      amount: contribution,
+      is_transfer: true
     });
 
     return updatedGoal;
   },
 
-  // Retiro de un fondo hacia una billetera, registrado como ingreso
+  // Retiro de un fondo hacia una billetera: lo aportado vuelve como transferencia y solo los intereses ganados cuentan como ingreso
   async withdrawFromGoal(goal_id, amount, wallet_id) {
     const userId = await requireUserId();
 
@@ -207,9 +217,11 @@ export const goalService = {
     if (fetchErr) throw fetchErr;
 
     let currentTotal = Number(goal.current_amount);
+    let earned = Number(goal.yield_earned) || 0;
     const yieldResult = calculatePendingYield(goal);
     if (yieldResult) {
       currentTotal = yieldResult.newAmount;
+      earned += yieldResult.earned;
     }
 
     if (withdrawal > currentTotal) {
@@ -219,12 +231,14 @@ export const goalService = {
     }
 
     const newAmount = Math.max(0, currentTotal - withdrawal);
+    const { interest, principal } = splitWithdrawal(withdrawal, currentTotal, earned);
     const nowIso = new Date().toISOString();
 
     const { data: updatedGoal, error: updateErr } = await supabase
       .from("saving_goals")
       .update({
         current_amount: newAmount,
+        yield_earned: Math.max(0, earned - interest),
         last_yield_date: nowIso
       })
       .eq("id", goal_id)
@@ -233,15 +247,29 @@ export const goalService = {
 
     if (updateErr) throw updateErr;
 
-    const categoryId = await categoryService.resolveCategoryId(userId, "income", "%ahorro%");
+    if (principal > 0) {
+      const categoryId = await categoryService.resolveCategoryId(userId, "income", "%ahorro%");
+      await transactionService.addTransaction({
+        wallet_id,
+        category_id: categoryId,
+        type: "income",
+        title: `Retiro de Ahorro: ${goal.title}`,
+        amount: principal,
+        is_transfer: true
+      });
+    }
 
-    await transactionService.addTransaction({
-      wallet_id,
-      category_id: categoryId,
-      type: "income",
-      title: `Retiro de Ahorro: ${goal.title}`,
-      amount: withdrawal
-    });
+    // Los intereses ganados sí son un ingreso nuevo: se registran al retirarlos
+    if (interest > 0) {
+      const categoryId = await categoryService.resolveCategoryId(userId, "income", "%inversion%");
+      await transactionService.addTransaction({
+        wallet_id,
+        category_id: categoryId,
+        type: "income",
+        title: `Rendimientos: ${goal.title}`,
+        amount: interest
+      });
+    }
 
     return updatedGoal;
   },
@@ -262,7 +290,7 @@ export const goalService = {
     const { data, error } = await supabase
       .from("transactions")
       .select("transaction_date, amount, type")
-      .or("and(type.eq.expense,title.ilike.Ahorro*),and(type.eq.income,title.ilike.Retiro de Ahorro*)")
+      .eq("is_transfer", true)
       .gte("transaction_date", since.toLocaleDateString("en-CA"));
     if (error) throw error;
     return (data || []).map((t) => ({ date: t.transaction_date, amount: (Number(t.amount) || 0) * (t.type === "income" ? -1 : 1) }));

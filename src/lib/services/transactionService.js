@@ -24,7 +24,8 @@ async function fetchAllPages(buildQuery) {
 }
 
 export const transactionService = {
-  async addTransaction({ wallet_id, category_id, type, title, amount, date = null }) {
+  // is_transfer: el dinero solo cambia de lugar (por ejemplo, hacia un fondo de ahorro): mueve el saldo pero no cuenta como ingreso ni gasto
+  async addTransaction({ wallet_id, category_id, type, title, amount, date = null, is_transfer = false }) {
     const userId = await requireUserId();
 
     const transactionDate = date || new Date().toISOString().split("T")[0];
@@ -39,7 +40,8 @@ export const transactionService = {
           type,
           title: title.trim(),
           amount: parseFloat(amount),
-          transaction_date: transactionDate
+          transaction_date: transactionDate,
+          is_transfer
         }
       ])
       .select(TRANSACTION_COLUMNS)
