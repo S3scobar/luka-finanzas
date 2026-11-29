@@ -12,7 +12,6 @@
 	import '#lib/styles/app.css';
 	import '#lib/styles/desktop.css';
 	import '#lib/styles/polish.css';
-	import '#lib/styles/registro.css';
 
 	import { onMount, tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';

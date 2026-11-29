@@ -73,6 +73,10 @@ export function flameLevel(saved, target) {
   };
 }
 
+// Frase corta junto a la llama, según cuánto llevas ahorrado este mes (el monto se muestra aparte).
+const FLAME_PHRASES = ["Tu llama espera tu primer aporte del mes.", "¡Buen comienzo!", "Vas tomando ritmo.", "Tu llama está encendida.", "¡Cumpliste tu meta del mes!", "¡Superaste tu meta del mes!"];
+export const flamePhrase = (level) => FLAME_PHRASES[level] ?? FLAME_PHRASES[0];
+
 // Reparte un retiro entre intereses (cuentan como ingreso) y aporte (solo una transferencia).
 // Es proporcional a lo que hay en el fondo: retirar la mitad saca la mitad de los intereses.
 export function splitWithdrawal(amount, total, earned) {

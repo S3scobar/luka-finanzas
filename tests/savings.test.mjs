@@ -1,7 +1,7 @@
 // Ahorros: racha, cuota mensual hacia la meta, rendimiento e hitos.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, splitWithdrawal } from "../src/lib/savings.js";
+import { savingStreak, monthlyNeeded, monthlyYield, crossedMilestone, savedThisMonth, monthlyTarget, flameLevel, flamePhrase, splitWithdrawal } from "../src/lib/savings.js";
 
 const now = new Date(2026, 10, 23); // 23 nov 2026
 
@@ -66,4 +66,10 @@ test("retiro: los intereses van como ingreso y el resto como transferencia, en p
   assert.deepEqual(splitWithdrawal(5000, 0, 0), { interest: 0, principal: 5000 });
   const { interest, principal } = splitWithdrawal(333333, 1000001, 77777);
   assert.equal(interest + principal, 333333); // nunca pierde ni inventa dinero
+});
+
+test("frase de la llama según el nivel", () => {
+  assert.equal(flamePhrase(0), "Tu llama espera tu primer aporte del mes.");
+  assert.equal(flamePhrase(4), "¡Cumpliste tu meta del mes!");
+  assert.equal(flamePhrase(9), flamePhrase(0));
 });
