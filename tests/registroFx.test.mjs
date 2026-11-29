@@ -1,7 +1,7 @@
 // Recompensa al registrar: textos, tiempos, anti-habituación y preferencias (sonido/vibración apagados por defecto).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { signedLabel, isRapid, timing, getPref, setPref, RAPID_MS } from "../src/lib/registroFx.js";
+import { signedLabel, isRapid, countAt, getPref, setPref, RAPID_MS } from "../src/lib/registroFx.js";
 
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
@@ -10,9 +10,11 @@ test("monto con signo y separador de miles colombiano", () => {
   assert.equal(signedLabel("income", 1200000.4), "+ $ 1.200.000");
 });
 
-test("los ingresos tardan un poco más que los gastos y el sonido cae al aterrizar", () => {
-  assert.ok(timing("income").travel > timing("expense").travel);
-  assert.ok(timing("income").sound > timing("expense").sound);
+test("el contador arranca rápido, frena al final y no se pasa", () => {
+  assert.equal(countAt(24500, 0), 0);
+  assert.ok(countAt(24500, 0.5) > 24500 / 2);
+  assert.equal(countAt(24500, 1), 24500);
+  assert.equal(countAt(24500, 1.4), 24500);
 });
 
 test("registros seguidos activan la versión breve", () => {
