@@ -7,6 +7,7 @@
 	import { notificationService } from '#lib/services/notificationService.js';
 	import { session } from '#lib/session.svelte.js';
 	import { TABS } from '#lib/tabs.js';
+	import { getPref, setPref } from '#lib/registroFx.js';
 	import { shortcuts, saveShortcuts, MAX_SHORTCUTS, DEFAULT_SHORTCUTS } from '#lib/shortcuts.svelte.js';
 
 	/** @type {{ onlogout: () => void, ontour: () => void }} */
@@ -21,6 +22,8 @@
 	let bioOn = $state(false);
 	let bioSupported = $state(false);
 	let notif = $state('default');
+	let fx = $state({ sound: getPref('sound'), vibrate: getPref('vibrate') });
+	const toggleFx = (k) => { fx[k] = !fx[k]; setPref(k, fx[k]); };
 
 	const isPhoneLogin = $derived(user?.email?.endsWith('@phone.luka.app'));
 	// Quien entró solo con Google no tiene contraseña todavía
@@ -237,6 +240,14 @@
 	</div>
 
 	<div class="profile-block profile-rows">
+		<div class="profile-row">
+			<span><i class="ph-duotone ph-speaker-high" aria-hidden="true"></i> Sonido al registrar</span>
+			<button type="button" class="btn btn-sm {fx.sound ? 'btn-secondary' : 'btn-primary'}" onclick={() => toggleFx('sound')} aria-pressed={fx.sound}>{fx.sound ? 'Desactivar' : 'Activar'}</button>
+		</div>
+		<div class="profile-row">
+			<span><i class="ph-duotone ph-vibrate" aria-hidden="true"></i> Vibración al registrar</span>
+			<button type="button" class="btn btn-sm {fx.vibrate ? 'btn-secondary' : 'btn-primary'}" onclick={() => toggleFx('vibrate')} aria-pressed={fx.vibrate}>{fx.vibrate ? 'Desactivar' : 'Activar'}</button>
+		</div>
 		<div class="profile-row">
 			<span><i class="ph-duotone ph-sparkle" aria-hidden="true"></i> Guía de LUKA</span>
 			<button type="button" class="btn btn-sm btn-secondary" onclick={() => { dialog.close(); ontour(); }}>Ver guía</button>
