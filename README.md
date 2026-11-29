@@ -309,6 +309,7 @@ El proyecto se construyó en iteraciones cortas, cada una con su versión, su et
 | 3.4.0 | 27 nov | Borrar deslizando y categorías de deuda |
 | 3.4.1 | 27 nov | Hotfix: la hoja de pago de tarjetas rompía Crédito |
 | 3.4.2 | 27 nov | Licencia de código visible, flujo de trabajo y plantillas |
+| 3.5.0 | 28 nov | Llama de ahorro, ahorro como transferencia y recompensa al registrar |
 
 **Flujo de ramas:** Git Flow con `main` (solo versiones etiquetadas), `develop`, `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, fusionadas con `--no-ff`. **Commits:** Conventional Commits atómicos. **Versiones:** SemVer, con la etiqueta como fuente de verdad. Todo está en [CONTRIBUTING.md](CONTRIBUTING.md); cómo se reconstruyó el historial, en [docs/HISTORIAL.md](docs/HISTORIAL.md).
 
