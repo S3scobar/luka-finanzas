@@ -16,6 +16,7 @@ import { loanService } from "./loanService.js";
 import { budgetService } from "./budgetService.js";
 import { transactionService } from "./transactionService.js";
 import { pathOf } from "../tabs.js";
+import { todayLocal } from "../utils.js";
 
 const STORAGE_KEY_SETTINGS = "luka_notification_settings";
 const STORAGE_KEY_SENT = "luka_sent_notifications";
@@ -50,7 +51,7 @@ export const notificationService = {
       const saved = localStorage.getItem(STORAGE_KEY_DISMISSED);
       if (saved) {
         const parsed = JSON.parse(saved);
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = todayLocal();
         if (parsed.date === todayStr) {
           return new Set(parsed.keys || []);
         }
@@ -61,7 +62,7 @@ export const notificationService = {
 
   dismiss(key) {
     try {
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = todayLocal();
       const dismissed = this.getDismissedKeys();
       dismissed.add(key);
       localStorage.setItem(
@@ -276,7 +277,7 @@ export const notificationService = {
         const hour = now.getHours();
         // Se activa a partir de la hora configurada (por defecto 8 PM / 20:00)
         if (hour >= (settings.dailyReminderHour || 20)) {
-          const todayStr = now.toISOString().slice(0, 10);
+          const todayStr = todayLocal(now);
           const key = `daily-expense-reminder-${todayStr}`;
           if (!dismissed.has(key)) {
             const monthTxs = await transactionService.getTransactions(currentYear, currentMonth);
@@ -309,7 +310,7 @@ export const notificationService = {
   // Envía a la barra de notificaciones del sistema cada aviso nuevo, una sola vez por día
   async notifySystem(list) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     let sent;
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_SENT));

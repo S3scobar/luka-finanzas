@@ -9,6 +9,12 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [3.5.2] - 2026-11-30
+
+### Corregido
+
+- Los gastos e ingresos registrados de noche (después de las 7 p. m., hora de Colombia) quedaban con la fecha del día siguiente. A fin de mes caían en el mes siguiente y no aparecían en el mes actual. Ahora se usa siempre la fecha local. También corrige las compras con tarjeta y el recordatorio diario.
+
 ## [3.5.1] - 2026-11-29
 
 ### Cambiado

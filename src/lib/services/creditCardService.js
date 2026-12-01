@@ -3,6 +3,7 @@ import { supabase, requireUserId } from "../supabaseClient.js";
 import { walletService } from "./walletService.js";
 import { transactionService } from "./transactionService.js";
 import { categoryService } from "./categoryService.js";
+import { todayLocal } from "../utils.js";
 
 export const creditCardService = {
   // Obtener todas las tarjetas
@@ -179,7 +180,7 @@ export const creditCardService = {
           is_advance,
           advance_fee: fee,
           is_zero_interest: Boolean(is_zero_interest),
-          purchase_date: new Date().toISOString().split("T")[0],
+          purchase_date: todayLocal(),
           transaction_id: null
         }
       ])
