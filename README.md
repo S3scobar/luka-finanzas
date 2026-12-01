@@ -311,6 +311,7 @@ El proyecto se construyó en iteraciones cortas, cada una con su versión, su et
 | 3.4.2 | 27 nov | Licencia de código visible, flujo de trabajo y plantillas |
 | 3.5.0 | 28 nov | Llama de ahorro, ahorro como transferencia y recompensa al registrar |
 | 3.5.1 | 29 nov | Animación a pantalla completa al registrar y frase junto a la llama |
+| 3.5.2 | 30 nov | Corrección de la fecha al registrar de noche |
 
 **Flujo de ramas:** Git Flow con `main` (solo versiones etiquetadas), `develop`, `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, fusionadas con `--no-ff`. **Commits:** Conventional Commits atómicos. **Versiones:** SemVer, con la etiqueta como fuente de verdad. Todo está en [CONTRIBUTING.md](CONTRIBUTING.md); cómo se reconstruyó el historial, en [docs/HISTORIAL.md](docs/HISTORIAL.md).
 
