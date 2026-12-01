@@ -1,6 +1,7 @@
 // js/services/transactionService.js
 import { supabase, requireUserId } from "../supabaseClient.js";
 import { walletService } from "./walletService.js";
+import { todayLocal } from "../utils.js";
 
 const TRANSACTION_COLUMNS = `
   *,
@@ -28,7 +29,7 @@ export const transactionService = {
   async addTransaction({ wallet_id, category_id, type, title, amount, date = null, is_transfer = false }) {
     const userId = await requireUserId();
 
-    const transactionDate = date || new Date().toISOString().split("T")[0];
+    const transactionDate = date || todayLocal();
 
     const { data, error } = await supabase
       .from("transactions")
