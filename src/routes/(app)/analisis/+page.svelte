@@ -2,7 +2,7 @@
 	// Análisis (antes views/analyticsView.js). Todo se convierte a la moneda base antes de sumar.
 	import { transactionService } from '#lib/services/transactionService.js';
 	import { getRates, getBaseCurrency, convert, formatMoney } from '#lib/services/currencyService.js';
-	import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals, incomeUpTo } from '#lib/analytics.js';
+	import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals, incomeUpTo, upToDay } from '#lib/analytics.js';
 	import { resolveIconClass } from '#lib/icons.js';
 	import { formatShortDate } from '#lib/utils.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
@@ -70,7 +70,8 @@
 		const cum = cumulativeByDay(d.cur, days, d.toBase);
 		const prevCum = cumulativeByDay(d.prev, prevDays, d.toBase);
 		const s = summarize(d.cur, d.toBase);
-		const prevCats = new Map(byCategory(d.prev, kind, d.toBase).map((c) => [c.key, c.amount]));
+		// En el mes en curso, las categorías también se comparan hasta el mismo día del mes anterior
+		const prevCats = new Map(byCategory(isNow ? upToDay(d.prev, upto) : d.prev, kind, d.toBase).map((c) => [c.key, c.amount]));
 		// Ingresos: en el mes en curso se compara hasta el mismo día; en un mes cerrado, el mes completo contra el completo
 		const inNow = incomeUpTo(d.cur, upto, d.toBase);
 		const inPrev = incomeUpTo(d.prev, isNow ? upto : 31, d.toBase);
