@@ -9,6 +9,10 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Cambiado
+
+- README reescrito para presentar el producto: banner, funciones con capturas de secciones de la app (claro, oscuro y escritorio) y, al final, arquitectura, base de datos, seguridad y flujo de trabajo.
+
 ### Añadido
 
 - En Análisis (vista Mes), los porcentajes por categoría y "Lo que más subió" también se comparan hasta el mismo día del mes anterior en el mes en curso, igual que el total.
