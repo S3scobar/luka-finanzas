@@ -458,6 +458,7 @@ button.budget-card .budget-meta { min-width: 0; }
 .hero-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%; margin-top: 0.6rem; padding-top: 0.85rem; border-top: 1px solid var(--border); }
 .hero-split small { display: block; font-size: var(--fs-xs); color: var(--text-muted); }
 .hero-split strong { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.hero-split .delta { display: flex; width: fit-content; margin: 0.25rem 0 0; }
 
 .delta { display: inline-flex; align-items: center; gap: 0.1rem; margin-left: 0.3rem; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: var(--fs-2xs); font-weight: 700; vertical-align: middle; white-space: nowrap; }
 .delta.is-good { color: var(--success-text, var(--success)); background: color-mix(in srgb, var(--success) 14%, transparent); }

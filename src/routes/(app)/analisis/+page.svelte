@@ -2,7 +2,7 @@
 	// Análisis (antes views/analyticsView.js). Todo se convierte a la moneda base antes de sumar.
 	import { transactionService } from '#lib/services/transactionService.js';
 	import { getRates, getBaseCurrency, convert, formatMoney } from '#lib/services/currencyService.js';
-	import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals } from '#lib/analytics.js';
+	import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals, incomeUpTo } from '#lib/analytics.js';
 	import { resolveIconClass } from '#lib/icons.js';
 	import { formatShortDate } from '#lib/utils.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
@@ -71,6 +71,9 @@
 		const prevCum = cumulativeByDay(d.prev, prevDays, d.toBase);
 		const s = summarize(d.cur, d.toBase);
 		const prevCats = new Map(byCategory(d.prev, kind, d.toBase).map((c) => [c.key, c.amount]));
+		// Ingresos: en el mes en curso se compara hasta el mismo día; en un mes cerrado, el mes completo contra el completo
+		const inNow = incomeUpTo(d.cur, upto, d.toBase);
+		const inPrev = incomeUpTo(d.prev, isNow ? upto : 31, d.toBase);
 		const cats = byCategory(d.cur, kind, d.toBase).map((c) => ({ ...c, delta: change(c.amount, prevCats.get(c.key) ?? 0) }));
 		return {
 			days,
@@ -81,6 +84,8 @@
 			prevCum,
 			// Ritmo: lo gastado hasta hoy contra lo gastado hasta el mismo día del mes anterior
 			pace: change(cum[upto - 1], prevCum[Math.min(upto, prevDays) - 1]),
+			inPrev,
+			inDelta: change(inNow, inPrev),
 			projected: isNow ? projectMonth(cum[upto - 1], upto, days) : null,
 			cats,
 			top: cats.find((c) => c.delta != null && c.delta > 0.15 && c.amount > s.expense * 0.05),
@@ -161,8 +166,8 @@
 						<span class="hero-sub">{m.s.net >= 0 ? `El ${pct(m.s.rate)} de lo que entró` : `${pct(-m.s.rate)} más de lo que entró`}</span>
 					{/if}
 					<div class="hero-split">
-						<div><small>Entró</small><strong class="text-success">{fmt(m.s.income)}</strong></div>
-						<div><small>Salió</small><strong>{fmt(m.s.expense)}</strong> {@render delta(m.pace, false)}</div>
+						<div><small>Entró</small><strong class="text-success">{fmt(m.s.income)}</strong>{@render delta(m.inDelta, true)}</div>
+						<div><small>Salió</small><strong>{fmt(m.s.expense)}</strong>{@render delta(m.pace, false)}</div>
 					</div>
 				</section>
 
@@ -239,6 +244,16 @@
 							<button type="button" role="tab" aria-selected={kind === k} class="cat-tab-btn" class:active={kind === k} onclick={() => ((kind = k), (openCat = null))}>{label} · {short(v)}</button>
 						{/each}
 					</div>
+					{#if kind === 'income' && m.s.income > 0}
+						<p class="insight-line">
+							<i class="ph-duotone {m.inDelta == null ? 'ph-minus' : m.inDelta >= 0 ? 'ph-trend-up' : 'ph-trend-down'}" aria-hidden="true"></i>
+							<span>
+								{#if m.inDelta == null}El mes pasado no registraste ingresos para comparar.
+								{:else if Math.abs(m.inDelta) < 0.01}Tus ingresos están iguales que el mes pasado{m.isNow ? ' a esta misma fecha' : ''}.
+								{:else}{m.isNow ? 'Tus ingresos van' : 'Tus ingresos fueron'} un <strong>{pct(Math.abs(m.inDelta))} {m.inDelta > 0 ? 'más' : 'menos'}</strong> que el mes pasado{m.isNow ? ' a esta misma fecha' : ''} ({fmt(m.inPrev)}).{/if}
+							</span>
+						</p>
+					{/if}
 					{#if !m.cats.length}
 						<p class="profile-help">No hay {kind === 'expense' ? 'gastos' : 'ingresos'} en {MONTHS[d.month - 1].toLowerCase()}.</p>
 					{:else}

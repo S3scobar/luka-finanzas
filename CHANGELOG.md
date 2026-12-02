@@ -9,6 +9,10 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Añadido
+
+- En Análisis (vista Mes), los ingresos ahora muestran si subieron o bajaron frente al mes pasado: una etiqueta junto a "Entró" y una frase en "De dónde vino". En el mes en curso se compara hasta el mismo día del mes anterior; en un mes cerrado, el mes completo.
+
 ## [3.5.2] - 2026-11-30
 
 ### Corregido
