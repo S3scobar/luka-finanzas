@@ -14,6 +14,9 @@ export function summarize(txs, toBase) {
   return { income, expense, net, rate: income > 0 ? net / income : null };
 }
 
+// Movimientos de un mes hasta un día (incluido): para comparar con el mes anterior "a esta misma fecha"
+export const upToDay = (txs, day) => txs.filter((t) => dayOf(t) <= day);
+
 // Ingreso acumulado hasta un día del mes (incluido). Sirve para comparar "a esta misma fecha" con el mes anterior.
 export const incomeUpTo = (txs, day, toBase) => sum(byType(txs, "income").filter((t) => dayOf(t) <= day), toBase);
 
