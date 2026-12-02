@@ -14,6 +14,9 @@ export function summarize(txs, toBase) {
   return { income, expense, net, rate: income > 0 ? net / income : null };
 }
 
+// Ingreso acumulado hasta un día del mes (incluido). Sirve para comparar "a esta misma fecha" con el mes anterior.
+export const incomeUpTo = (txs, day, toBase) => sum(byType(txs, "income").filter((t) => dayOf(t) <= day), toBase);
+
 // Gasto acumulado al final de cada día del mes (índice 0 = día 1)
 export function cumulativeByDay(txs, days, toBase) {
   const perDay = new Array(days).fill(0);
