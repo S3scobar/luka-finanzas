@@ -9,6 +9,18 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [3.6.0] - 2026-12-05
+
+### Cambiado
+
+- README reescrito para presentar el producto: banner, funciones con capturas de secciones de la app (claro, oscuro y escritorio) y, al final, arquitectura, base de datos, seguridad y flujo de trabajo.
+
+### Añadido
+
+- Importar movimientos desde Billeteras: copias unas instrucciones, tu IA favorita lee la captura de tu cuenta (Nequi, banco…) y devuelve texto, lo pegas en LUKA y ves una vista previa donde solo eliges la categoría de cada uno. Sugiere la categoría según lo que ya registraste, omite los movimientos repetidos y guarda todo en una sola petición. La captura nunca pasa por LUKA.
+- En Análisis (vista Mes), los porcentajes por categoría y "Lo que más subió" también se comparan hasta el mismo día del mes anterior en el mes en curso, igual que el total.
+- En Análisis (vista Mes), los ingresos ahora muestran si subieron o bajaron frente al mes pasado: una etiqueta junto a "Entró" y una frase en "De dónde vino". En el mes en curso se compara hasta el mismo día del mes anterior; en un mes cerrado, el mes completo.
+
 ## [3.5.2] - 2026-11-30
 
 ### Corregido
@@ -239,6 +251,11 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 - Tutorial del primer ingreso y tema claro u oscuro.
 - Cuentas de usuario con Supabase Auth; despliegue en Vercel.
 
+[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.2...v3.6.0
+[3.5.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.1...v3.5.2
+[3.5.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.0...v3.5.1
+[3.5.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.2...v3.5.0
 [3.4.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.1...v3.4.2
 [3.4.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.3.0...v3.4.0

@@ -1,296 +1,332 @@
-# LUKA
+<div align="center">
 
-Aplicación web de finanzas personales: registro de gastos e ingresos, cuentas, presupuestos por categoría, tarjetas de crédito, suscripciones y fondos de ahorro. Está hecha con SvelteKit, se prerenderiza como sitio estático, usa Supabase para la base de datos y la autenticación, se despliega en Vercel y se puede instalar como app (PWA).
+<a href="https://luka-phi-tan.vercel.app" target="_blank" rel="noopener noreferrer">
+  <img width="860" src="./docs/banner.png" alt="LUKA: tu plata, clara como el cristal" />
+</a>
 
-> **Código visible, no abierto.** Se puede leer y evaluar, pero no copiar ni reutilizar: ver [LICENSE](LICENSE).
+**Finanzas personales para el día a día en Colombia: registra, presupuesta, ahorra y entiende tu mes.**
+<br />
+<a href="https://luka-phi-tan.vercel.app" target="_blank" rel="noopener noreferrer"><b>Abrir la app →</b></a>
 
----
+[![SvelteKit][svelte-badge]][svelte-url]
+[![Supabase][supabase-badge]][supabase-url]
+[![Vercel][vercel-badge]][vercel-url]
+[![PWA][pwa-badge]][pwa-url]
+[![CI](https://img.shields.io/github/actions/workflow/status/S3scobar/luka-finanzas/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/S3scobar/luka-finanzas/actions)
 
-## Vista previa
+</div>
 
-Modo claro y oscuro, con datos de demostración.
+<br />
 
-<p align="center"><img src="docs/screenshots/inicio.png" alt="Inicio en modo claro y oscuro" width="560" /></p>
+## El problema
 
-<details>
-<summary>Billeteras, presupuestos y ahorros</summary>
+Casi todas las apps de finanzas te piden demasiado: configurar cuentas, categorías y reglas antes de servir para algo, y un gasto de almuerzo termina tomando un minuto. Resultado: dejas de registrar y el mes se vuelve un misterio.
 
-<p align="center">
-  <img src="docs/screenshots/billeteras.png" alt="Billeteras" width="420" />
-  <img src="docs/screenshots/presupuestos.png" alt="Presupuestos" width="420" />
-  <img src="docs/screenshots/ahorros.png" alt="Ahorros" width="420" />
-</p>
+**LUKA lo resuelve al revés.** Registrar un gasto son dos pasos desde la pantalla de inicio: el monto y tu categoría, y todo lo demás (saldos, presupuestos, tarjetas, ahorro, análisis) se calcula solo a partir de eso. Está pensada para el celular, en pesos colombianos, con las cosas que de verdad se usan aquí: Nequi, tarjetas de crédito con cuotas, préstamos entre conocidos y fondos de ahorro con rendimiento.
 
-</details>
+<div align="center">
 
-## Qué demuestra este proyecto
+| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **40 pruebas** | **19 versiones** |
+| :---: | :---: | :---: | :---: | :---: |
+| monto y categoría: registrado | COP, USD y EUR | cada usuario ve solo lo suyo | corren en cada PR | publicadas con CHANGELOG |
 
-* **Datos y seguridad:** aislamiento por usuario con RLS en PostgreSQL, funciones RPC atómicas para saldos, un trigger que impide tocar billeteras ajenas y permisos de funciones revisados con los avisos de seguridad de Supabase.
-* **SvelteKit prerenderizado:** cada pestaña es una ruta real (enlace directo y botón Atrás), cada vista se carga bajo demanda y todo sale como HTML estático en la CDN de Vercel, sin servidor.
-* **Experiencia móvil:** PWA instalable, navegación por gestos, esqueletos de carga, tema claro/oscuro animado y desbloqueo con Face ID o huella (WebAuthn).
-* **Pruebas de la lógica financiera:** el cálculo de cuotas, saldos y fechas de préstamos tiene pruebas automáticas que corren en cada PR.
-* **Rendimiento medido:** el cambio de tema y el desplazamiento se midieron con la CPU limitada 6× y se ajustaron hasta mantener unos 50 a 60 fps.
-* **Accesibilidad y preferencias del sistema:** respeta `prefers-reduced-motion` y `prefers-reduced-transparency`, y el deslizador de ingreso funciona también con teclado.
+</div>
 
----
+<br />
 
-## 1. Qué resuelve
+## Funcionalidades
 
-* Registrar un gasto con un solo toque, sin pantallas intermedias.
-* Ver el saldo de cada cuenta (efectivo, bancos, billeteras digitales) en un solo lugar.
-* Saber qué pagos fijos del mes ya se hicieron.
-* Separar el dinero de uso diario del dinero ahorrado.
-* Entender cuánto se debe en tarjetas, con cuotas, intereses y fecha de pago.
+<table>
+  <tr>
+    <td width="45%" valign="middle">
+      <h3>Registro en dos pasos</h3>
+      <ul>
+        <li>Monto, descripción opcional y <b>tu categoría favorita</b>: queda guardado.</li>
+        <li>Eliges la cuenta con la que pagas; si es una <b>tarjeta</b>, defines las cuotas y ves cuánto pagarás en la primera.</li>
+        <li>Gastos o ingresos en la misma pastilla; las 4 categorías favoritas son tuyas.</li>
+        <li>Al guardar, una <b>animación a pantalla completa</b> confirma el registro (sonido y vibración opcionales). Si el guardado falla, no celebra.</li>
+      </ul>
+    </td>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/registro-rapido.jpg" alt="Barra de registro rápido" />
+    </td>
+  </tr>
+  <tr>
+    <td width="55%" align="center">
+      <img width="170" src="./docs/screenshots/registro-animacion-1.jpg" alt="Animación de registro: la cartera suelta monedas" />
+      <img width="170" src="./docs/screenshots/registro-animacion-2.jpg" alt="Animación de registro: chulo de confirmación" />
+    </td>
+    <td width="45%" valign="middle">
+      <h3>Un registro que se siente</h3>
+      <ul>
+        <li>La cartera suelta o recibe monedas y el monto <b>sube contando</b>.</li>
+        <li>Cubre la espera del servidor, así que nunca parece que no pasó nada.</li>
+        <li>Se cierra sola, al tocarla o con la tecla Escape; respeta «reducir movimiento».</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" valign="middle">
+      <h3>Tu mes de un vistazo</h3>
+      <ul>
+        <li><b>Saldo total</b>, ingresos, gastos y balance del mes en una tarjeta.</li>
+        <li>Avisos de <b>lo que toca pagar</b>: tarjeta y préstamos del mes, con la fecha límite y un botón para pagar.</li>
+        <li>Movimientos recientes; <b>desliza para eliminar</b> (y el saldo se corrige solo).</li>
+      </ul>
+    </td>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/saldo.jpg" alt="Saldo total e ingresos y gastos del mes" />
+      <br /><br />
+      <img width="300" src="./docs/screenshots/pagos.jpg" alt="Avisos de pagos pendientes de tarjeta y préstamos" />
+    </td>
+  </tr>
+  <tr>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/ahorros-llama.jpg" alt="Llama de ahorro con frase del mes" />
+      <br /><br />
+      <img width="300" src="./docs/screenshots/ahorros-fondo.jpg" alt="Fondo de ahorro con meta, rendimiento y botones de aportar y retirar" />
+    </td>
+    <td width="45%" valign="middle">
+      <h3>Ahorro con llama</h3>
+      <ul>
+        <li>Fondos con meta, fecha y <b>rendimiento E.A.</b>: LUKA te dice cuánto ahorrar al mes para llegar.</li>
+        <li>Una <b>llama</b> que crece con lo que ahorras en el mes y una frase corta que lo resume; la racha cuenta meses seguidos.</li>
+        <li>Aportar y retirar son <b>traslados</b>, no gastos: tu análisis no se ensucia. Los intereses entran como ingreso al retirar.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" valign="middle">
+      <h3>Presupuestos que avisan a tiempo</h3>
+      <ul>
+        <li>Un límite mensual por categoría y un aro con lo <b>usado</b> del total.</li>
+        <li>Cuánto puedes gastar <b>por día</b> lo que resta del mes.</li>
+        <li>Verde, ámbar y rojo según vas; la app te avisa al llegar al 80 % o al pasarte.</li>
+      </ul>
+    </td>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/presupuesto-resumen.jpg" alt="Resumen del presupuesto del mes" />
+      <br /><br />
+      <img width="300" src="./docs/screenshots/presupuesto-categorias.jpg" alt="Presupuestos por categoría" />
+    </td>
+  </tr>
+  <tr>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/analisis-resultado.jpg" alt="Resultado del mes comparado con el anterior" />
+      <br /><br />
+      <img width="300" src="./docs/screenshots/analisis-ritmo.jpg" alt="Ritmo de gasto acumulado y proyección del mes" />
+    </td>
+    <td width="45%" valign="middle">
+      <h3>Análisis que te explica</h3>
+      <ul>
+        <li>Cuánto entró, cuánto salió y qué porcentaje <b>ahorraste</b>.</li>
+        <li><b>Ritmo de gasto</b>: tu línea del mes contra el anterior y una <b>proyección</b> de cómo cerrarás.</li>
+        <li>Ingresos y gastos <b>comparados al mismo día</b> del mes pasado, para no mezclar un mes entero con la mitad de otro.</li>
+        <li>Tu día más caro, los gastos hormiga y lo que más subió.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" valign="middle">
+      <h3>Crédito sin sorpresas</h3>
+      <ul>
+        <li><b>Tarjetas</b>: cupo, corte, fecha de pago, tasa E.A. y cuota de manejo.</li>
+        <li>El <b>extracto del mes</b> separa capital, intereses y cuota de manejo.</li>
+        <li>Compras y avances en cuotas, con 0 % de interés por convenio si aplica.</li>
+        <li><b>Préstamos</b> de apps, bancos o personas, con su calendario de cuotas.</li>
+      </ul>
+    </td>
+    <td width="55%" align="center">
+      <img width="300" src="./docs/screenshots/credito-tarjeta.jpg" alt="Tarjeta de crédito con cupo usado y disponible" />
+      <br /><br />
+      <img width="300" src="./docs/screenshots/credito-extracto.jpg" alt="Extracto del mes con capital, intereses y deuda total" />
+    </td>
+  </tr>
+</table>
 
-## 2. Decisiones de diseño
+### Y además
 
-* **SvelteKit con migración gradual:** el marco (cabecera, navegación, pie, páginas legales) y el Conversor ya son componentes Svelte; las demás vistas conservan su render original y se montan con `LegacyView.svelte` hasta pasarlas una a una.
-* **Sin código de terceros en tiempo de ejecución:** `supabase-js` y los iconos se instalan con npm y se empaquetan; no se carga nada desde CDNs.
-* **Aislamiento entre usuarios con RLS:** cada fila tiene `user_id` y las políticas limitan el acceso a `auth.uid() = user_id` (ver `supabase/schema.sql`).
-* **Saldos coherentes:** el trigger `tr_transaction_balance` ajusta el saldo de la billetera al crear o borrar una transacción, por lo que el código no lo toca a mano en esos casos. Para el cupo de las tarjetas y las transferencias, `walletService.adjustBalance()` usa funciones RPC atómicas (`supabase/schema.sql`); si no están desplegadas, lee y escribe.
-* **Móvil primero:** pestañas deslizables, montos con separador de miles (`es-CO`) y tutorial en el primer ingreso.
-* **Tema claro y oscuro:** los colores salen de variables CSS en `src/lib/styles/main.css`; el tema oscuro solo las redefine.
+<table>
+  <tr>
+    <td width="33%" valign="top" align="center">
+      <img width="230" src="./docs/screenshots/billeteras.jpg" alt="Billeteras" /><br />
+      <b>Billeteras</b><br />Bancos, Nequi y efectivo, cada una con su moneda; transferencias entre cuentas.
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img width="230" src="./docs/screenshots/suscripciones.jpg" alt="Suscripciones" /><br />
+      <b>Suscripciones</b><br />Tu gasto fijo al mes y al año, con recordatorio del día de cobro.
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img width="230" src="./docs/screenshots/conversor.jpg" alt="Conversor de moneda" /><br />
+      <b>Conversor</b><br />Tasas guardadas en el dispositivo, así que funciona aunque estés sin datos.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><b>Face ID y huella</b><br />Un candado local con WebAuthn para abrir la app en el celular.</td>
+    <td width="33%" valign="top"><b>Instalable</b><br />PWA: se instala desde el navegador y las páginas ya visitadas abren sin conexión.</td>
+    <td width="33%" valign="top"><b>Con tutorial</b><br />Un recorrido corto la primera vez, y tus atajos de categorías los eliges tú.</td>
+  </tr>
+</table>
 
----
+### Claro, oscuro y escritorio
 
-## 3. Módulos del Sistema
+<div align="center">
+  <img width="215" src="./docs/screenshots/oscuro-saldo.jpg" alt="Saldo en modo oscuro" />
+  <img width="215" src="./docs/screenshots/oscuro-llama.jpg" alt="Llama de ahorro en modo oscuro" />
+  <img width="215" src="./docs/screenshots/oscuro-ritmo.jpg" alt="Ritmo de gasto en modo oscuro" />
+  <br /><br />
+  <img width="760" src="./docs/screenshots/escritorio.jpg" alt="Panel de escritorio con saldo, ingresos, gastos, tasa de ahorro y flujo de caja" />
+</div>
 
-### 3.1. Inicio y Registro Rápido
-* Métricas del mes: ingresos, gastos y balance neto.
-* Barra de registro rápido: elegir cuenta, escribir el monto y tocar una de las 4 categorías favoritas.
-* Selector modal para categorías secundarias.
-* Movimientos recientes (últimos 5, con opción de ver todos) y eliminación de transacciones.
-* Banner con el total estimado a pagar de las tarjetas de crédito y su fecha límite más cercana.
+El tema cambia con una transición de vista (View Transitions) y en pantallas grandes la navegación pasa a una barra lateral con un panel de flujo de caja de 12 meses.
 
-### 3.2. Billeteras
-* Múltiples cuentas (efectivo, bancos, billeteras digitales) con icono y color propios.
-* Ajuste manual de saldo para conciliar diferencias con la realidad.
-* **Transferencias entre cuentas** que no afectan los ingresos ni los gastos del mes.
-* Gestión de categorías: crear, editar, eliminar y fijar hasta 4 favoritas para el registro rápido. Una categoría con movimientos asociados no puede eliminarse (solo editarse).
+<br />
 
-### 3.3. Presupuestos
-* Límite mensual por categoría de gasto.
-* Cruce automático con las transacciones reales del mes: gastado, restante, porcentaje de uso y aviso de presupuesto excedido.
-* Resumen global (total presupuestado vs. total gastado) y detalle de las transacciones de cada categoría.
+## Cómo está hecho
 
-### 3.4. Crédito: Tarjetas y Préstamos
-La pestaña **Crédito** tiene dos secciones, porque funcionan distinto.
+LUKA es una aplicación real, no una maqueta: usuarios con sesión, datos aislados por usuario, saldos que no se corrompen y un historial de versiones que se puede revisar.
 
-**Tarjetas**
-* Cada tarjeta crea una billetera vinculada que representa el **cupo disponible**.
-* Registro de **compras a cuotas** y **avances en efectivo** (con comisión y cuenta de destino), con opción de compra a 0 % de interés.
-* **Proyección del extracto** del próximo corte: capital de cuotas, intereses (tasa E.A. convertida a mensual), cuota de manejo y fecha límite de pago.
-* Pago de tarjeta desde una cuenta de débito: libera cupo, avanza las cuotas pagadas y registra el gasto.
-* Eliminar una compra restaura el cupo disponible.
+### Arquitectura
 
-**Préstamos** (apps de crédito como Addi, bancos o deudas con personas)
-* Cada préstamo guarda quién prestó (app, persona o banco), el monto, y opcionalmente cuotas fijas con interés E.A. (cuota calculada con el sistema francés) o pago libre, más una fecha de primer pago o límite.
-* Se ve el saldo pendiente, el avance, la próxima cuota y si está vencida; arriba, el total que debes y el próximo pago.
-* **Registrar pago** descuenta de la cuenta elegida y queda como gasto ("Pago préstamo: …"); borrar un pago devuelve el dinero a la cuenta.
-* Al crear el préstamo se puede sumar el dinero a una cuenta, sin contarlo como ingreso.
-* Usa las tablas `loans` y `loan_payments` (con RLS por usuario); si aún no existen, la sección lo avisa.
-
-### 3.5. Suscripciones y Pagos Fijos
-* Pagos recurrentes asociados a un día de cobro, billetera y categoría.
-* Estado dinámico *Pendiente* / *Pagada* calculado a partir de las transacciones del mes en curso; se reinicia solo cada mes calendario, sin tareas programadas en el servidor.
-* Confirmar un pago con un clic genera el gasto y descuenta el saldo de la cuenta elegida.
-* Pausar, reanudar o eliminar suscripciones.
-
-### 3.6. Ahorros (Cajitas y Metas)
-* Fondos con meta (monto objetivo y fecha opcional) o sin ella.
-* **Rendimiento opcional** por tasa efectiva anual: los intereses se liquidan por días completos transcurridos con interés compuesto cada vez que se consultan los fondos.
-* Aportes que descuentan de la billetera elegida y retiros que la regresan: son transferencias, no cuentan como gasto ni ingreso. Cada fondo acumula sus intereses aparte y solo al retirarlos se registran como ingreso ("Rendimientos: …"); el retiro reparte lo que sale entre aporte e intereses en proporción.
-* Barra de progreso hacia la meta.
-
-### 3.7. Análisis
-* **Consolidado mensual:** ingresos, egresos y balance neto.
-* **Gasto por categoría:** distribución porcentual y monto acumulado, con la categoría de mayor impacto.
-* **Consolidado anual:** comparativa mes a mes de ingresos vs. egresos.
-* Navegación entre meses y años.
-
-### 3.8. Conversor y monedas
-* Cada billetera tiene su moneda (COP, USD o EUR), elegida al crearla.
-* Los totales de Inicio y Billeteras se muestran en la moneda base de la cuenta, convirtiendo cada billetera con la tasa del día.
-* Pestaña Conversor: convierte entre las tres monedas, muestra las tasas y permite cambiar la moneda base.
-* Las tasas vienen de open.er-api.com, se guardan 6 horas en el dispositivo y, sin conexión, se usan tasas aproximadas.
-* Límites: presupuestos y análisis aún suman los montos sin convertir, y solo se transfiere entre cuentas de la misma moneda.
-
-### 3.9. Tutorial interactivo
-* Pantalla de apertura animada (logo, "LUKA" y lema) una vez por sesión; un toque la salta y se omite con "reducir movimiento" (`src/lib/styles/splash.css`, `src/lib/ui/Splash.svelte`).
-* Guía paso a paso por cada pestaña (Inicio, Billeteras, Presupuesto, Crédito, Suscripciones, Ahorros y Análisis), disponible desde un botón flotante.
-
-### 3.10. Acceso y bloqueo con Face ID
-* Ingreso con celular, correo o Google, con un deslizador «desliza para ingresar».
-* **Face ID / huella (opcional):** tras iniciar sesión se ofrece activar el desbloqueo biométrico (WebAuthn con autenticador de la plataforma, `src/lib/services/biometricService.js`). Con él activo, la app pide la verificación al abrirse y al volver tras más de un minuto en segundo plano. Es un candado local sobre la sesión ya guardada: no inicia sesión por sí solo ni guarda datos biométricos. Cerrar sesión lo desactiva.
-* Cada celular puede vincularse a un máximo de 2 cuentas.
-
-### 3.10. Modo oscuro y estilo visual
-* Botón de luna/sol en el header (visible también en la pantalla de acceso).
-* Orden de prioridad: preferencia guardada por el usuario (`localStorage`, clave `luka_theme`) > preferencia del sistema (`prefers-color-scheme`).
-* Un pequeño script en `<head>` aplica el tema antes de pintar, evitando el parpadeo blanco al cargar.
-* Si el usuario nunca eligió manualmente, la app sigue los cambios del sistema en tiempo real.
-* Actualiza el `theme-color` del navegador móvil y usa `color-scheme` para que los controles nativos (fechas, selects, scrollbars) también se vean oscuros.
-* El cambio de tema se anima desde el botón (View Transitions API, con respaldo por fundido).
-* Estilo «liquid glass» (`src/lib/styles/glass.css`, `src/lib/styles/liquid.css`): superficies translúcidas con desenfoque y borde de luz, y esqueletos de carga al cambiar de pestaña. Respeta `prefers-reduced-motion` y `prefers-reduced-transparency`.
-
----
-
-## 4. Arquitectura de Software y Stack Tecnológico
-
-### Capa Cliente
-* **Framework:** SvelteKit 3 (Svelte 5 con runas) sobre Vite 8, en JavaScript.
-* **Rutas:** `/`, `/billeteras`, `/presupuesto`, `/credito`, `/suscripciones`, `/ahorros`, `/analisis`, `/conversor`, `/privacidad` y `/terminos`. Todas se prerenderizan.
-* **Organización:** servicios de datos (`src/lib/services`), componentes heredados (`src/lib/components`), vistas heredadas (`src/lib/views`), componentes Svelte (`src/lib/ui`) y controlador de sesión (`src/lib/appController.js`).
-* **Dependencias:** `@supabase/supabase-js`, Phosphor Icons y Font Awesome 6, todas desde npm.
-
-### Capa de Datos (Backend as a Service)
-* **Plataforma:** Supabase.
-* **Base de datos:** PostgreSQL con Row Level Security.
-* **Autenticación:** Supabase Auth con JWT: correo y contraseña, celular (correo interno `@phone.luka.app`) y Google.
-
-### Infraestructura
-* **Despliegue:** Vercel con `@sveltejs/adapter-vercel`; cabeceras de seguridad en `vercel.json`.
-* **PWA:** `static/manifest.webmanifest` y `src/service-worker.js` (archivos con hash en caché permanente; páginas con red primero y copia sin conexión; Supabase nunca pasa por caché).
-* **Control de versiones:** Git / GitHub.
-
----
-
-## 5. Estructura del Directorio
-
-```text
-├── CHANGELOG.md                    # Cambios por versión (Keep a Changelog)
-├── CONTRIBUTING.md                 # Ramas, commits y versiones
-├── LICENSE                         # Licencia de código visible
-├── docs/                           # Capturas, manual de identidad y nota sobre el historial
-├── vite.config.js                  # SvelteKit, adaptador de Vercel y política de seguridad de contenido (CSP)
-├── vercel.json                     # Cabeceras de seguridad (HSTS, frame-ancestors, Permissions-Policy…)
-├── .env.example                    # Variables públicas de Supabase
-├── supabase/                       # schema.sql y migraciones
-├── tests/                          # Pruebas de préstamos y monedas (node:test)
-├── static/                         # favicon, iconos, manifest y boot.js (tema antes de pintar)
-└── src/
-    ├── app.html                    # Plantilla HTML
-    ├── env.js                      # Declaración y validación de variables de entorno
-    ├── service-worker.js           # Caché offline de la PWA
-    ├── routes/
-    │   ├── +layout.svelte          # Cabecera, navegación, pie con enlaces legales
-    │   ├── (app)/                  # Pestañas de la app (con sesión)
-    │   │   ├── +layout.svelte      # Login / vincular celular / app, y dirección de la transición
-    │   │   └── conversor/          # Primera vista nativa en Svelte
-    │   ├── privacidad/             # Política de privacidad
-    │   └── terminos/               # Términos, licencia y copyright
-    └── lib/
-        ├── appController.js        # Sesión, Face ID, notificaciones, tutorial y gestos (antes main.js)
-        ├── session.svelte.js       # Estado compartido de la sesión
-        ├── tabs.js · views.js      # Pestañas y carga diferida de vistas
-        ├── legal.js                # Autor, contacto y fecha de los textos legales
-        ├── ui/                     # Componentes Svelte (LegacyView, Tab, Splash, Footer, LegalPage)
-        ├── styles/                 # CSS liquid glass (main, components, views, glass, splash, liquid, app)
-        ├── services/               # Acceso a Supabase y lógica financiera
-        ├── components/             # Componentes heredados (barra rápida, tutorial, Face ID…)
-        └── views/                  # Vistas heredadas, pendientes de migrar a Svelte
+```mermaid
+flowchart LR
+  U["Navegador / PWA<br/>SvelteKit 3 · Svelte 5"] -->|"HTML estático<br/>(prerender)"| CDN["CDN de Vercel"]
+  U -->|"/sb/auth · /sb/rest"| P["Puente /sb<br/>única función de servidor"]
+  P -->|"añade la apikey<br/>solo auth y rest/v1"| S[("Supabase<br/>PostgreSQL + Auth")]
+  S --- R["RLS por usuario<br/>RPC · triggers"]
+  U -.->|"tasas de cambio"| X["open.er-api.com"]
+  U -.->|"caché offline"| SW["Service worker"]
 ```
 
-> **Nota:** los nombres de archivo distinguen mayúsculas y minúsculas en Linux/Vercel. Todos los módulos usan `camelCase` y los imports deben coincidir exactamente.
+- **Todo prerenderizado.** Las páginas son HTML estático en la CDN de Vercel (`adapter-vercel`, `prerender = true`). La única función de servidor es el puente a Supabase.
+- **Supabase detrás de tu propio dominio.** El navegador solo conoce `/sb`; el servidor añade la `apikey` y solo deja pasar `auth/v1` y `rest/v1`, así que no es un proxy abierto. Esto permite una política de seguridad de contenido estricta y evita CORS.
+- **Svelte 5 con runes.** Estado reactivo con `$state`, `$derived` y `$effect`, componentes pequeños (`QuickBar`, `SavingsFlame`, `RegistroOverlay`, `Sheet`, gráficos) y servicios separados por dominio (`walletService`, `transactionService`, `budgetService`, `goalService`, `creditCardService`, `loanService`…).
+- **Lógica pura y testeable.** Los cálculos de dinero viven en módulos sin DOM ni red (`analytics.js`, `savings.js`, `registroFx.js`, `utils.js`), así se prueban con `node:test` sin levantar nada.
 
----
+### Base de datos y dinero
 
-## 6. Modelo de Datos
+Las cuentas no se pueden «descuadrar» por descuido del cliente: la base de datos es la fuente de verdad.
 
-Las tablas, políticas RLS, índices, funciones y triggers están en `supabase/schema.sql`:
+| Mecanismo | Qué garantiza |
+|---|---|
+| **RLS en las 13 tablas** | Cada fila pertenece a un `auth.uid()`; ningún usuario puede leer ni escribir lo de otro, aunque conozca los ids. |
+| **Trigger `tr_transaction_balance`** | Al insertar o borrar un movimiento, el saldo de la billetera se ajusta en la misma transacción SQL, y comprueba que la billetera sea del usuario. |
+| **Funciones RPC** (`adjust_wallet_balance`, `transfer_between_wallets`) | Ajustes y transferencias atómicos: dos pestañas o dos dispositivos no pierden actualizaciones. |
+| **Funciones internas no expuestas** | Los triggers y la limpieza de inactivos no se pueden llamar desde la API pública. |
+| **Restricciones `check`** | Montos positivos, días de corte entre 1 y 31, tipos de prestamista válidos, etc. |
+| **Migraciones versionadas** | `supabase/schema.sql` más una migración por cambio de esquema. |
+| **Limpieza de cuentas inactivas** | `purge_inactive_users()` borra lo que lleva dos meses sin actividad (tarea diaria). |
+
+### Seguridad
+
+- **Cabeceras en `vercel.json`:** HSTS, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` y `Permissions-Policy`.
+- **CSP sin scripts en línea:** `script-src 'self'` con hashes y `connect-src` limitado a Supabase y a la API de tasas.
+- **Sin secretos en el repositorio:** la clave pública de Supabase se configura como variable de entorno y, si falta, el build falla a propósito.
+- **Escape de HTML** en todo texto escrito por el usuario antes de entrar a una plantilla.
+- **Datos personales:** páginas de privacidad (Ley 1581 de 2012) y términos enlazadas desde el pie.
+
+### Calidad y flujo de trabajo
+
+- **Pruebas automáticas** (`npm test`, 40 pruebas con `node:test`) de préstamos, monedas, ahorro, análisis, fechas locales, el panel de escritorio y la animación de registro.
+- **CI en GitHub Actions** («Pruebas y build»): pruebas, `svelte-check` y build completo en cada push y cada PR.
+- **Git Flow:** `main` solo recibe versiones etiquetadas; el trabajo pasa por `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, siempre con PR y CI en verde.
+- **Commits atómicos** con Conventional Commits, **versionado semántico** y [CHANGELOG](CHANGELOG.md) (Keep a Changelog). Las normas están en [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Errores que se corrigen de verdad:** la 3.5.2 arregló un desfase de fecha por UTC al registrar de noche y reparó los datos afectados (está contado en el CHANGELOG).
+
+### Rendimiento y experiencia
+
+- Páginas estáticas desde la CDN, vistas cargadas bajo demanda y esqueletos mientras llegan los datos.
+- Service worker: archivos con hash en caché permanente, páginas con «red primero» y copia sin conexión; Supabase nunca pasa por caché.
+- Consultas de movimientos por páginas de 1000 filas, y cada pestaña se pinta en su contenedor para que una respuesta tardía no pise a otra.
+- Sesión compartida entre pestañas: si cierras sesión en una, la otra no sigue mostrando tus datos.
+- Formato `es-CO` para moneda y fechas, y la fecha de cada movimiento es siempre la local.
+
+### Stack
+
+| Capa | Tecnología |
+|---|---|
+| Interfaz | SvelteKit 3, Svelte 5 (runes), Vite 8, CSS propio estilo *liquid glass* |
+| Datos | Supabase: PostgreSQL, Auth (correo y Google), RLS, RPC y triggers |
+| Despliegue | Vercel (`adapter-vercel`), cabeceras de seguridad en `vercel.json` |
+| PWA | Manifest, service worker propio, WebAuthn para el candado biométrico |
+| Calidad | `node:test`, `svelte-check`, GitHub Actions |
+| Iconos | Phosphor y Font Awesome |
+
+### Estructura
+
+```text
+├── supabase/             # schema.sql y migraciones
+├── tests/                # pruebas con node:test (más helpers para simular supabase-js)
+├── static/               # favicon, iconos, manifest y boot.js (tema antes de pintar)
+├── docs/                 # capturas, banner, manual de identidad y nota del historial
+├── vercel.json           # cabeceras de seguridad
+└── src/
+    ├── service-worker.js # caché offline
+    ├── routes/
+    │   ├── (app)/        # inicio, billeteras, presupuesto, crédito, suscripciones, ahorros, análisis, conversor
+    │   ├── sb/           # puente a Supabase (única función de servidor)
+    │   ├── privacidad/ · terminos/
+    │   └── +layout.svelte
+    └── lib/
+        ├── services/     # acceso a Supabase y lógica financiera por dominio
+        ├── ui/           # componentes Svelte (QuickBar, SavingsFlame, RegistroOverlay, Sheet, gráficos…)
+        ├── styles/       # CSS liquid glass
+        └── analytics.js · savings.js · registroFx.js · utils.js   # lógica pura con pruebas
+```
+
+### Modelo de datos
 
 | Tabla | Propósito |
 |---|---|
-| `wallets` | Cuentas y billeteras con su saldo; también representa el cupo disponible de cada tarjeta |
+| `wallets` | Cuentas con su saldo y moneda; también representa el cupo disponible de cada tarjeta |
 | `categories` | Categorías de gasto o ingreso, con favoritas ordenadas |
-| `transactions` | Ingresos y gastos asociados a una billetera y una categoría |
-| `budgets` | Límite mensual por categoría (único por `user_id` + `category_id`) |
-| `credit_cards` | Datos de la tarjeta: cupo, tasa E.A., día de corte, día de pago y cuota de manejo |
-| `credit_card_purchases` | Compras y avances con número de cuotas, cuotas pagadas y comisión |
-| `subscriptions` | Pagos recurrentes con día de cobro y estado activo |
-| `saving_goals` | Fondos de ahorro con meta, monto actual, tasa de rendimiento y fecha de última liquidación |
-| `loans` | Préstamos (de app, persona o banco) con monto, interés, cuotas y primera fecha de pago |
-| `loan_payments` | Pagos de cada préstamo, enlazados a su gasto |
-| `profiles` | Datos básicos del usuario, creados al registrarse |
-| `user_phones` | Celular vinculado (máximo 2 cuentas por número) |
-| `user_activity` | Última actividad, para limpiar cuentas inactivas |
+| `transactions` | Ingresos, gastos y traslados, ligados a una billetera y una categoría |
+| `budgets` | Límite mensual por categoría (único por usuario y categoría) |
+| `credit_cards` · `credit_card_purchases` | Tarjetas y sus compras o avances en cuotas |
+| `loans` · `loan_payments` | Préstamos y sus pagos, enlazados a un gasto |
+| `subscriptions` | Pagos recurrentes con día de cobro |
+| `saving_goals` | Fondos de ahorro con meta, rendimiento e intereses acumulados |
+| `profiles` · `user_phones` · `user_activity` | Perfil, celular vinculado (máx. 2 cuentas por número) y última actividad |
 
-Todas las tablas tienen RLS activado, con una política que limita cada fila a su dueño (`auth.uid()`).
+### Límites conocidos
 
----
+Lo que ya sabemos que falta, dicho sin adornos:
 
-## 7. Instalación y Ejecución Local
+- Aportes de ahorro y compras con tarjeta aún hacen varias llamadas; lo ideal es moverlos a una función RPC que lo haga en una sola transacción.
+- El correo se confirma automáticamente al registrarse, así que no se comprueba que sea real.
+- El candado de Face ID es local: no protege la cuenta desde otro dispositivo.
+- Totales y análisis se calculan en el navegador, no en la base de datos.
+- Faltan: activar la protección contra contraseñas filtradas en Supabase Auth y exportar movimientos a CSV.
+
+<br />
+
+## Ejecutar en local
 
 Requiere Node 22.17 o superior.
 
-1. Clona el repositorio e instala dependencias:
-   ```bash
-   git clone https://github.com/S3scobar/luka-finanzas.git
-   cd luka-finanzas
-   npm install
-   ```
-2. Crea tu propio proyecto en [Supabase](https://supabase.com) y ejecuta `supabase/schema.sql` en el SQL Editor.
-3. Copia `.env.example` a `.env` y pon la URL y la **anon key** de tu proyecto (nunca la `service_role`).
-4. `npm run dev` y abre `http://localhost:5173`.
+```bash
+git clone https://github.com/S3scobar/luka-finanzas.git
+cd luka-finanzas
+npm install
+```
 
-### Despliegue en Vercel
-Vercel detecta SvelteKit solo. En **Settings → Environment Variables** define `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY`: si faltan, el build falla a propósito. En Supabase, agrega la URL de Vercel a **Authentication → URL Configuration** para el inicio con Google.
+1. Crea un proyecto en [Supabase](https://supabase.com) y ejecuta `supabase/schema.sql` en el SQL Editor.
+2. Copia `.env.example` a `.env` y pon la URL y la **anon key** de tu proyecto (nunca la `service_role`).
+3. `npm run dev` y abre `http://localhost:5173`.
 
----
-
-### Pruebas
+Para publicar en Vercel basta con importar el repositorio y definir `SUPABASE_URL` y `SUPABASE_ANON_KEY`; en Supabase, agrega la URL de Vercel en **Authentication → URL Configuration** para el inicio con Google.
 
 ```bash
-npm test        # lógica de préstamos y monedas (node:test, sin red)
+npm test        # pruebas (node:test, sin red)
 npm run check   # componentes Svelte
 npm run build   # build completo con prerenderizado
 ```
 
-`tests/helpers/` sustituye `supabase-js` y las variables de entorno para cargar los servicios sin red. GitHub Actions corre las tres cosas en cada push y PR.
+<br />
 
-## 8. Varios usuarios a la vez
+## Historial de versiones
 
-* **Datos:** cada usuario solo ve sus filas gracias a RLS. `supabase/schema.sql` define las políticas de todas las tablas y los índices por `user_id` que las respaldan.
-* **Saldos:** dos pestañas o dispositivos del mismo usuario pueden modificar una cuenta a la vez. Con las funciones de `supabase/schema.sql` desplegadas, el ajuste es una sola sentencia SQL y no se pierde ninguna actualización.
-* **Sesión compartida entre pestañas:** `supabase-js` guarda la sesión en `localStorage`. Si en otra pestaña se cierra sesión o entra otro usuario, esta pestaña vuelve al login o recarga los datos del usuario nuevo; no sigue mostrando los del anterior.
-* **Estado en pantalla:** al cambiar de usuario se reinician los filtros de mes, la tarjeta seleccionada y la pestaña activa.
-* **Respuestas tardías:** cada pestaña se pinta en su propio contenedor, así una consulta lenta no sobrescribe la pestaña que el usuario abrió después.
-* **Volumen:** las consultas de movimientos se piden por páginas de 1000 filas (el máximo de Supabase por petición).
-
-## 9. Seguridad y limitaciones
-
-* **Clave pública:** la `anon key` es pública por diseño (va en el bundle); la protección depende de las políticas RLS. Ya no está en el repositorio: se configura como variable de entorno.
-* **Cabeceras y CSP:** `script-src 'self'` con hashes (sin scripts en línea ni CDNs), `connect-src` limitado a Supabase y a la API de tasas, `frame-ancestors 'none'`, HSTS y `Permissions-Policy`. `style-src` aún permite `'unsafe-inline'` porque las vistas heredadas usan atributos `style`; Trusted Types queda para cuando esas vistas dejen de usar `innerHTML`.
-* **Textos legales:** `/privacidad` (Ley 1581 de 2012) y `/terminos` (licencia de código visible, copyright y marca), enlazados desde el pie de página.
-* **Fondos de ahorro:** aportes y retiros siguen leyendo y escribiendo `saving_goals.current_amount` en pasos separados; falta una función RPC como la de las billeteras.
-* **Compras con tarjeta:** registrar una compra implica varias llamadas (compra, cupo, transacción). Si una falla a mitad, los datos pueden quedar a medias. Lo ideal es una función SQL que haga todo en una transacción.
-* **Pagos de tarjeta y avances anteriores:** hasta esta versión `payCard()` y el avance de `addPurchase()` ajustaban el saldo a mano y además el trigger lo ajustaba al registrar la transacción, así que el movimiento se contaba dos veces. Ya no ocurre, pero los saldos de pagos y avances hechos antes pueden estar desviados: corrígelos con el lápiz de editar en Billeteras.
-* **Funciones de base de datos:** las de uso interno (disparadores y la limpieza de inactivos) no son ejecutables desde la API pública; el disparador de saldo comprueba que la billetera pertenezca al usuario. Las políticas RLS aplican solo al rol `authenticated`.
-* **Limpieza de inactivos:** `purge_inactive_users()` elimina las cuentas sin actividad en 2 meses (tarea diaria con `pg_cron`).
-* **Face ID:** es un candado local; no sustituye la contraseña ni protege la cuenta desde otro dispositivo.
-* **Correo sin verificar:** el trigger `auto_confirm_user` confirma cualquier correo al registrarse, por lo que nadie comprueba que el correo sea real. Es cómodo, pero no comprueba que el correo pertenezca a quien se registra.
-* **Pago de suscripciones y tarjetas:** se detecta por el texto del título del movimiento («Pago: nombre», «Pago Tarjeta: nombre»). Si el usuario edita ese texto, el estado cambia.
-* **Escape de HTML:** el texto escrito por el usuario pasa por `escapeHtml()` antes de entrar a una plantilla. Al agregar vistas nuevas, haz lo mismo.
-* **Accesibilidad:** el `viewport` bloquea el zoom (`user-scalable=no`).
-* **Versión de `supabase-js`:** se carga `@2` sin fijar versión; conviene fijar una versión exacta.
-
----
-
-## 10. Pendiente
-
-- [ ] Mover aportes de ahorro y compras con tarjeta a funciones RPC.
-- [ ] Fijar la versión de `supabase-js`.
-- [x] PWA instalable.
-- [x] Desbloqueo con Face ID / huella.
-- [ ] Contraseñas filtradas: activar «Leaked password protection» en Supabase Auth.
-- [ ] Calcular totales en la base de datos en lugar del navegador.
-- [ ] Exportar movimientos a CSV.
-
----
-
-## 11. Ciclo de desarrollo y control de versiones
-
-El proyecto se construyó en iteraciones cortas, cada una con su versión, su etiqueta y su entrada en el [CHANGELOG](CHANGELOG.md).
+Cada iteración tiene su etiqueta y su entrada en el [CHANGELOG](CHANGELOG.md).
 
 | Versión | Fecha | Iteración |
 |---|---|---|
@@ -312,26 +348,30 @@ El proyecto se construyó en iteraciones cortas, cada una con su versión, su et
 | 3.5.0 | 28 nov | Llama de ahorro, ahorro como transferencia y recompensa al registrar |
 | 3.5.1 | 29 nov | Animación a pantalla completa al registrar y frase junto a la llama |
 | 3.5.2 | 30 nov | Corrección de la fecha al registrar de noche |
-
-**Flujo de ramas:** Git Flow con `main` (solo versiones etiquetadas), `develop`, `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, fusionadas con `--no-ff`. **Commits:** Conventional Commits atómicos. **Versiones:** SemVer, con la etiqueta como fuente de verdad. Todo está en [CONTRIBUTING.md](CONTRIBUTING.md); cómo se reconstruyó el historial, en [docs/HISTORIAL.md](docs/HISTORIAL.md).
+| 3.6.0 | 5 dic | Importar movimientos con tu IA e ingresos frente al mes pasado |
 
 ```bash
 git log --graph --oneline --decorate --first-parent develop
 git tag -n1
 ```
 
-## 12. Marca
+Cómo se reconstruyó el historial inicial está en [docs/HISTORIAL.md](docs/HISTORIAL.md). La identidad de la marca (logotipo, paleta, tipografía, voz) está en el [manual de identidad](docs/brand/LUKA-Manual-de-Identidad.pdf).
 
-El [manual de identidad](docs/brand/LUKA-Manual-de-Identidad.pdf) recoge el logotipo, la paleta, la tipografía, la forma y el material, los iconos y la voz de LUKA, y termina con una auditoría que se aplicó en la versión 3.2.0.
-
----
+<br />
 
 ## Autor
 
 Desarrollado por **Santiago Escobar**.
 
----
+## Licencia
 
-## 13. Licencia
+Código visible, todos los derechos reservados: puedes leerlo para evaluar el trabajo, pero no copiarlo ni redistribuirlo. El nombre y el logotipo de LUKA tampoco se incluyen en la licencia. Ver [LICENSE](LICENSE).
 
-Código visible, todos los derechos reservados. Ver [LICENSE](LICENSE).
+[svelte-url]: https://svelte.dev/
+[supabase-url]: https://supabase.com/
+[vercel-url]: https://vercel.com/
+[pwa-url]: https://web.dev/progressive-web-apps/
+[svelte-badge]: https://img.shields.io/badge/SvelteKit-fff?style=for-the-badge&logo=svelte&logoColor=ff3e00
+[supabase-badge]: https://img.shields.io/badge/Supabase-1c1c1c?style=for-the-badge&logo=supabase&logoColor=3ecf8e
+[vercel-badge]: https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white
+[pwa-badge]: https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white

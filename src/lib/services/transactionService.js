@@ -52,6 +52,17 @@ export const transactionService = {
     return data;
   },
 
+  // Varios movimientos en una sola petición (importar): el trigger ajusta el saldo de cada uno
+  async addMany(rows) {
+    const userId = await requireUserId();
+    const { error } = await supabase.from("transactions").insert(
+      rows.map(({ wallet_id, category_id, type, title, amount, date }) => ({
+        user_id: userId, wallet_id, category_id, type, title: title.trim(), amount, transaction_date: date, is_transfer: false
+      }))
+    );
+    if (error) throw error;
+  },
+
   // Transacciones de un mes (por defecto el actual), de la más reciente a la más antigua
   async getTransactions(year = null, month = null) {
     const now = new Date();

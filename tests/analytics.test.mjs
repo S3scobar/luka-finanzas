@@ -1,7 +1,7 @@
 // Cálculos de Análisis: totales, acumulado diario, categorías, día de la semana, gastos hormiga y proyección.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals } from "../src/lib/analytics.js";
+import { summarize, cumulativeByDay, byCategory, weekdayPattern, smallExpenses, projectMonth, monthlyTotals, incomeUpTo, upToDay } from "../src/lib/analytics.js";
 
 const id = (t) => Number(t.amount);
 const tx = (date, amount, type = "expense", category = null) => ({ transaction_date: date, amount, type, category, category_id: category?.name });
@@ -46,4 +46,17 @@ test("totales por mes del año", () => {
   assert.deepEqual(m[0], { income: 100, expense: 40, count: 2, net: 60 });
   assert.equal(m[2].net, -10);
   assert.equal(m[1].count, 0);
+});
+
+test("ingreso acumulado hasta un día ignora gastos y transferencias", () => {
+  const txs = [tx("2026-11-02", 100, "income"), tx("2026-11-10", 50, "income"), tx("2026-11-03", 30), { ...tx("2026-11-04", 999, "income"), is_transfer: true }];
+  assert.equal(incomeUpTo(txs, 5, id), 100);
+  assert.equal(incomeUpTo(txs, 31, id), 150);
+  assert.equal(incomeUpTo([], 31, id), 0);
+});
+
+test("movimientos hasta un día del mes", () => {
+  const txs = [tx("2026-11-01", 1), tx("2026-11-15", 2), tx("2026-11-30", 3)];
+  assert.deepEqual(upToDay(txs, 15).map(id), [1, 2]);
+  assert.equal(upToDay(txs, 31).length, 3);
 });
