@@ -4,6 +4,7 @@
 	import { formatMoney } from '#lib/services/currencyService.js';
 	import { importPrompt, parseImport, suggestCategories, markDuplicates } from '#lib/importer.js';
 	import { todayLocal, formatShortDate } from '#lib/utils.js';
+	import { resolveIconClass } from '#lib/icons.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
 
 	/** @type {{ wallets: any[], categories: any[], onsaved: () => void }} */
@@ -19,6 +20,7 @@
 	let busy = $state(false);
 	let message = $state('');
 	let copyNote = $state('');
+	let copied = $state(false);
 	let copyTimer;
 
 	const wallet = $derived(wallets.find((w) => w.id === walletId));
@@ -42,11 +44,13 @@
 		clearTimeout(copyTimer);
 		try {
 			await navigator.clipboard.writeText(importPrompt(new Date().getFullYear()));
-			copyNote = 'Copiadas. Pégalas en tu IA junto con la captura.';
+			copied = true;
+			copyNote = 'Copiadas';
 		} catch {
-			copyNote = 'No se pudo copiar. Selecciona el texto y cópialo a mano.';
+			copied = false;
+			copyNote = 'No se pudo copiar';
 		}
-		copyTimer = setTimeout(() => (copyNote = ''), 4000);
+		copyTimer = setTimeout(() => ((copyNote = ''), (copied = false)), 2500);
 	}
 
 	async function preview(e) {
@@ -96,26 +100,33 @@
 <Sheet bind:this={sheet} title="Importar movimientos">
 	{#if step === 'paste'}
 		<form class="imp-step" onsubmit={preview}>
-			<div class="form-group">
-				<label for="imp-wallet">1. ¿A qué cuenta?</label>
-				<select id="imp-wallet" bind:value={walletId}>
-					{#each wallets as w (w.id)}<option value={w.id}>{w.name} ({formatMoney(w.balance, w.currency)})</option>{/each}
-				</select>
+			<div class="imp-wallets" role="radiogroup" aria-label="Cuenta a la que van los movimientos">
+				<span class="imp-k" aria-hidden="true">Van a</span>
+				{#each wallets as w (w.id)}
+					{@const on = w.id === walletId}
+					<button type="button" role="radio" aria-checked={on} class="imp-chip" class:on style:--c={w.color || 'var(--primary)'} onclick={() => (walletId = w.id)}>
+						<i class={resolveIconClass(w.icon)} aria-hidden="true"></i>{w.name}
+					</button>
+				{/each}
 			</div>
 
-			<div class="form-group">
-				<span class="imp-label" id="imp-s2">2. Pídele a tu IA que lea la captura</span>
-				<small class="profile-help">Abre tu IA favorita, adjunta la captura de tus movimientos y pega estas instrucciones. La captura no pasa por LUKA ni se guarda.</small>
-				<button type="button" class="btn btn-secondary btn-sm imp-copy" onclick={copyPrompt} aria-describedby="imp-s2">
-					<i class="ph-bold ph-copy" aria-hidden="true"></i> Copiar instrucciones
-				</button>
-				<span class="imp-note" role="status">{copyNote}</span>
-			</div>
+			<ol class="imp-steps">
+				<li><span class="imp-n" aria-hidden="true">1</span> Abre tu IA favorita y adjunta la captura de tus movimientos.</li>
+				<li>
+					<span class="imp-n" aria-hidden="true">2</span>
+					<span class="imp-grow">Pégale estas instrucciones.</span>
+					<span class="imp-copywrap">
+						<button type="button" class="imp-copy" class:done={copied} onclick={copyPrompt}>
+							<i class="ph-bold {copied ? 'ph-check' : 'ph-copy'}" aria-hidden="true"></i> {copied ? 'Copiadas' : 'Copiar'}
+						</button>
+						<span class="sr-only" role="status">{copyNote}</span>
+					</span>
+				</li>
+				<li><label for="imp-text"><span class="imp-n" aria-hidden="true">3</span> Pega aquí lo que te respondió.</label></li>
+			</ol>
 
-			<div class="form-group">
-				<label for="imp-text">3. Pega aquí lo que respondió</label>
-				<textarea id="imp-text" name="movimientos" bind:value={text} rows="7" placeholder={'2026-12-04 | gasto | 18000 | Almuerzo\n2026-12-04 | ingreso | 250000 | Envío de Laura'} autocomplete="off" spellcheck="false" aria-describedby="imp-err"></textarea>
-			</div>
+			<textarea id="imp-text" name="movimientos" bind:value={text} rows="6" placeholder={'2026-12-04 | gasto | 18000 | Almuerzo\n2026-12-04 | ingreso | 250000 | Envío de Laura'} autocomplete="off" spellcheck="false" aria-describedby="imp-err imp-privacy"></textarea>
+			<small class="imp-fine" id="imp-privacy"><i class="ph-bold ph-lock-simple" aria-hidden="true"></i> La captura no pasa por LUKA ni se guarda.</small>
 
 			<div id="imp-err" aria-live="polite">
 				{#if message}<div class="alert-error" role="alert">{message}</div>{/if}
@@ -125,27 +136,29 @@
 	{:else}
 		<div class="imp-step">
 			<p class="imp-summary">
-				<strong>{chosen.length}</strong> por guardar en <strong>{wallet?.name}</strong>
-				{#if dupCount} · {dupCount} {dupCount === 1 ? 'ya estaba' : 'ya estaban'}{/if}
-				{#if errors.length} · {errors.length} sin leer{/if}
+				<span><strong>{chosen.length}</strong> para <strong>{wallet?.name}</strong></span>
+				{#if dupCount}<span class="imp-tag">{dupCount} {dupCount === 1 ? 'ya estaba' : 'ya estaban'}</span>{/if}
+				{#if errors.length}<span class="imp-tag">{errors.length} sin leer</span>{/if}
 			</p>
 			{#if truncated}<div class="alert-error" role="alert">Había {truncated} movimientos; se muestran los primeros {rows.length}. Importa el resto después.</div>{/if}
 
 			<ul class="imp-list">
 				{#each rows as r, i (i)}
-					<li class="imp-row" class:is-dup={r.dup} class:is-off={!r.include} style:--i={Math.min(i, 8)}>
-						<label class="imp-check">
-							<input type="checkbox" bind:checked={r.include} aria-label="Incluir {r.title}" />
-						</label>
+					<li class="imp-row" class:is-off={!r.include} style:--i={Math.min(i, 8)}>
+						<input type="checkbox" class="imp-check" bind:checked={r.include} aria-label="Incluir {r.title}" />
 						<div class="imp-main">
 							<span class="imp-title">{r.title}</span>
-							<span class="imp-meta">{formatShortDate(r.date)}{r.dup ? ' · Ya registrado' : ''}</span>
+							<span class="imp-meta">
+								{formatShortDate(r.date)}
+								{#if r.dup}· Ya registrado{:else}
+									<select class="imp-cat" class:is-missing={r.include && !r.category_id} bind:value={r.category_id} aria-label="Categoría de {r.title}" aria-invalid={r.include && !r.category_id}>
+										<option value="">Elegir categoría</option>
+										{#each catsOf(r.type) as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+									</select>
+								{/if}
+							</span>
 						</div>
 						<span class="imp-amount" class:is-income={r.type === 'income'}>{r.type === 'income' ? '+' : '−'}{formatMoney(r.amount, wallet?.currency)}</span>
-						<select class="imp-cat" class:is-missing={r.include && !r.category_id} bind:value={r.category_id} aria-label="Categoría de {r.title}" aria-invalid={r.include && !r.category_id}>
-							<option value="">Elegir categoría</option>
-							{#each catsOf(r.type) as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
-						</select>
 					</li>
 				{/each}
 			</ul>
@@ -157,13 +170,13 @@
 				</details>
 			{/if}
 
-			<small class="profile-help">Al guardar, el saldo de {wallet?.name} se ajusta con estos movimientos. Si ya lo habías corregido a mano, desmarca los que ya cuentan.</small>
+			<small class="imp-fine">El saldo de {wallet?.name} se ajusta al guardar. Desmarca lo que ya hayas sumado a mano.</small>
 			<div aria-live="polite">{#if message}<div class="alert-error" role="alert">{message}</div>{/if}</div>
 
 			<div class="imp-actions">
 				<button type="button" class="btn btn-secondary" onclick={() => (step = 'paste')}>Volver</button>
 				<button type="button" class="btn btn-primary" disabled={busy || !chosen.length || missing > 0} onclick={save}>
-					{busy ? 'Guardando…' : missing ? `Faltan ${missing} categorías` : `Guardar ${chosen.length}`}
+					{busy ? 'Guardando…' : missing ? `Faltan ${missing} ${missing === 1 ? 'categoría' : 'categorías'}` : `Guardar ${chosen.length}`}
 				</button>
 			</div>
 		</div>
@@ -172,42 +185,87 @@
 
 <style>
 	@keyframes imp-in { from { opacity: 0; transform: translateY(6px); } }
-	.imp-step { animation: imp-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
-	.imp-label { font-size: var(--fs-md); font-weight: 600; color: var(--text-muted); }
-	.imp-copy { align-self: flex-start; }
-	.imp-note { min-height: 1.2em; font-size: var(--fs-sm); color: var(--success-text); }
-	textarea {
-		padding: 0.7rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md);
-		font: inherit; font-size: var(--fs-md); line-height: 1.45; resize: vertical; min-height: 7rem; outline: none;
-		background: var(--bg-card); color: var(--text-main);
+	.imp-step { display: grid; gap: 1rem; animation: imp-in 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+
+	/* Cuentas: mismos chips que el registro rápido */
+	.imp-wallets { display: flex; align-items: center; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin-inline: -0.25rem; padding: 0.15rem 0.25rem; }
+	.imp-wallets::-webkit-scrollbar { display: none; }
+	.imp-k { flex: none; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+	.imp-chip {
+		flex: none; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.8rem;
+		border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text-muted) 18%, transparent); background: var(--g-chip, transparent);
+		font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); cursor: pointer;
+		transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
 	}
-	textarea:focus { border-color: var(--primary); }
-	.imp-summary { margin: 0 0 0.75rem; font-size: var(--fs-md); color: var(--text-secondary); }
-	.imp-list { list-style: none; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.5rem; max-height: min(58vh, 32rem); overflow-y: auto; }
+	.imp-chip:active { transform: scale(0.96); }
+	.imp-chip.on { color: var(--c); border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+
+	/* Pasos: discretos, numerados */
+	.imp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; font-size: var(--fs-md); color: var(--text-secondary); }
+	.imp-steps li, .imp-steps label { display: flex; align-items: center; gap: 0.6rem; }
+	.imp-steps label { font: inherit; color: inherit; }
+	.imp-n {
+		flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+		font-size: var(--fs-xs); font-weight: 700; color: var(--primary-text); background: color-mix(in srgb, var(--primary) 10%, transparent);
+	}
+	.imp-grow { flex: 1; }
+	.imp-copywrap { flex: none; }
+	.imp-copy {
+		display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.75rem; border-radius: 999px;
+		border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); background: transparent;
+		font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--primary-text); cursor: pointer;
+		transition: color 0.2s ease, border-color 0.2s ease, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	.imp-copy:active { transform: scale(0.96); }
+	.imp-copy.done { color: var(--success-text); border-color: var(--success-border); }
+
+	textarea {
+		width: 100%; padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-lg);
+		font: inherit; font-size: var(--fs-sm); line-height: 1.55; resize: vertical; min-height: 7.5rem; outline: none;
+		background: var(--bg-subtle); color: var(--text-main); transition: border-color 0.2s ease, background-color 0.2s ease;
+	}
+	textarea::placeholder { color: var(--text-faint); }
+	textarea:focus { border-color: var(--primary); background: var(--bg-card); }
+	.imp-fine { display: flex; align-items: center; gap: 0.35rem; margin-top: -0.5rem; font-size: var(--fs-xs); color: var(--text-muted); }
+
+	/* Vista previa: una sola tarjeta con filas separadas por líneas finas */
+	.imp-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; font-size: var(--fs-md); color: var(--text-secondary); }
+	.imp-summary strong { color: var(--text-main); }
+	.imp-tag { padding: 0.1rem 0.55rem; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); background: var(--chip-bg); }
+	.imp-list {
+		list-style: none; margin: 0; padding: 0 0.85rem; max-height: min(56vh, 30rem); overflow-y: auto;
+		border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-subtle);
+	}
 	.imp-row {
-		display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: 'chk main amt' 'chk cat cat'; gap: 0.25rem 0.65rem; align-items: center;
-		padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-subtle);
+		display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center; padding: 0.7rem 0;
 		animation: imp-in 260ms cubic-bezier(0.23, 1, 0.32, 1) backwards; animation-delay: calc(var(--i) * 35ms);
 		transition: opacity 160ms ease;
 	}
-	.imp-row.is-off { opacity: 0.55; }
-	.imp-check { grid-area: chk; display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: -0.5rem 0 -0.5rem -0.5rem; cursor: pointer; }
-	.imp-check input { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
-	.imp-main { grid-area: main; display: grid; min-width: 0; }
-	.imp-title { font-weight: 700; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.imp-meta { font-size: var(--fs-sm); color: var(--text-muted); }
-	.imp-amount { grid-area: amt; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--danger-text); }
-	.imp-amount.is-income { color: var(--success-text); }
+	.imp-row + .imp-row { border-top: 1px solid var(--border); }
+	.imp-row.is-off { opacity: 0.45; }
+	.imp-check { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+	.imp-main { display: grid; gap: 0.1rem; min-width: 0; }
+	.imp-title { font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.imp-meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.45rem; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-muted); min-width: 0; }
 	.imp-cat {
-		grid-area: cat; padding: 0.55rem 0.7rem; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-md);
-		font: inherit; font-size: var(--fs-md); background: var(--bg-card); color: var(--text-main);
+		min-width: 0; max-width: 100%; padding: 0.15rem 1.4rem 0.15rem 0.5rem; border-radius: 999px;
+		border: 1px solid transparent; background-color: var(--chip-bg);
+		font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); cursor: pointer;
+		appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+		background-position: right 0.65rem center, right 0.4rem center; background-size: 4px 4px; background-repeat: no-repeat;
+		transition: border-color 0.2s ease, color 0.2s ease;
 	}
-	.imp-cat.is-missing { border-color: var(--warning); background: var(--warning-soft); color: var(--warning-text); }
-	.imp-errors { margin-bottom: 0.75rem; font-size: var(--fs-sm); color: var(--text-secondary); }
+	.imp-cat:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+	.imp-cat.is-missing { color: var(--warning-text); border-color: var(--warning-border); border-style: dashed; background-color: transparent; }
+	.imp-amount { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); white-space: nowrap; }
+	.imp-amount.is-income { color: var(--success-text); }
+
+	.imp-errors { font-size: var(--fs-sm); color: var(--text-secondary); }
 	.imp-errors summary { cursor: pointer; font-weight: 600; }
 	.imp-errors ul { margin: 0.4rem 0 0; padding-left: 1rem; display: grid; gap: 0.25rem; }
 	.imp-errors code { overflow-wrap: anywhere; }
-	.imp-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; margin-top: 0.75rem; }
+	.imp-step > .imp-fine { margin-top: -0.25rem; }
+	.imp-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.6rem; }
 	@media (prefers-reduced-motion: reduce) {
 		.imp-step, .imp-row { animation: none; }
 	}
