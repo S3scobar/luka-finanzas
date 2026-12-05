@@ -12,6 +12,7 @@
 	import { parseCurrencyInput, formatMoneyInput } from '#lib/currencyFormatter.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import IconPicker from '#lib/ui/IconPicker.svelte';
+	import ImportSheet from '#lib/ui/ImportSheet.svelte';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
 
 	const PREVIEW = 4; // categorías visibles antes de "Ver todas"
@@ -74,7 +75,7 @@
 	}
 
 	// ---------- Hojas (formularios) ----------
-	let walletSheet, catSheet, transferSheet;
+	let walletSheet, catSheet, transferSheet, importSheet;
 	let wForm = $state({}), cForm = $state({}), tForm = $state({});
 	let formError = $state('');
 	let busy = $state(false);
@@ -146,6 +147,9 @@
 						<p>Cuentas de donde saldrá y entrará tu dinero</p>
 					</div>
 					<div class="section-actions">
+						{#if own.length}
+							<button type="button" class="btn btn-secondary btn-sm" onclick={() => importSheet.open()}><i class="ph-bold ph-clipboard-text" aria-hidden="true"></i> Importar</button>
+						{/if}
 						{#if d.wallets.length >= 2}
 							<button type="button" class="btn btn-secondary btn-sm" onclick={openTransfer}><i class="ph-bold ph-arrows-left-right" aria-hidden="true"></i> Transferir</button>
 						{/if}
@@ -298,6 +302,8 @@
 		<button class="btn btn-primary btn-block sheet-submit" disabled={busy}>{cForm.id ? 'Guardar cambios' : 'Crear categoría'}</button>
 	</form>
 </Sheet>
+
+<ImportSheet bind:this={importSheet} wallets={own} categories={d?.categories ?? []} onsaved={load} />
 
 <Sheet bind:this={transferSheet} title="Transferir entre cuentas">
 	<form onsubmit={saveTransfer}>
