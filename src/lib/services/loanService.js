@@ -12,6 +12,13 @@ export const LENDER_TYPES = {
   bank:   { label: "Banco",          icon: "fa-building-columns",     color: "#3B82F6" }
 };
 
+/** true si es dinero que le prestaste a alguien (te deben); lo demás es lo que tú debes */
+export const isLent = (loan) => loan?.direction === "lent";
+
+// Antes de correr el SQL 20261218 la columna direction no existe
+const missingDirection = (error) => /direction/i.test(error?.message || "") && /column|schema cache/i.test(error?.message || "");
+const DIRECTION_HINT = 'Falta activar "Me deben": ejecuta el SQL 20261218_loans_direction en Supabase.';
+
 const toIso = (date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
@@ -42,32 +49,35 @@ export const loanService = {
     }));
   },
 
-  // receive_wallet_id: si se indica, el dinero prestado se suma a esa cuenta (sin contarlo como ingreso)
-  async createLoan({ name, lender_type, principal, installments, interest_rate_ea, first_due_date, notes, receive_wallet_id }) {
+  // receive_wallet_id: si se indica, el dinero prestado se suma a esa cuenta (sin contarlo como ingreso).
+  // Si direction es "lent" (le prestaste a alguien), esa cuenta es de donde salió el dinero y se descuenta.
+  async createLoan({ name, lender_type, principal, installments, interest_rate_ea, first_due_date, notes, receive_wallet_id, direction = "borrowed" }) {
     const userId = await requireUserId();
     const hasInstallments = Number(installments) > 0;
+    const lent = direction === "lent";
 
     const { data, error } = await supabase
       .from("loans")
       .insert([{
         user_id: userId,
+        direction,
         name: name.trim(),
-        lender_type,
+        lender_type: lent ? "person" : lender_type,
         principal: Number(principal),
         installments: hasInstallments ? parseInt(installments) : null,
         interest_rate_ea: hasInstallments ? Number(interest_rate_ea) || 0 : 0,
         first_due_date: first_due_date || null,
         notes: notes?.trim() || null,
-        color: LENDER_TYPES[lender_type]?.color
+        color: lent ? "#10B981" : LENDER_TYPES[lender_type]?.color
       }])
       .select(LOAN_COLUMNS)
       .single();
 
-    if (error) throw error;
+    if (error) throw missingDirection(error) ? new Error(DIRECTION_HINT) : error;
 
     if (receive_wallet_id) {
       try {
-        await walletService.adjustBalance(receive_wallet_id, Number(principal));
+        await walletService.adjustBalance(receive_wallet_id, lent ? -Number(principal) : Number(principal));
       } catch (err) {
         // Sin el saldo en la cuenta el préstamo quedaría a medias: se deshace
         await supabase.from("loans").delete().eq("id", data.id);
@@ -77,19 +87,20 @@ export const loanService = {
     return data;
   },
 
-  async updateLoan(id, { name, lender_type, principal, installments, interest_rate_ea, first_due_date, notes }) {
+  async updateLoan(id, { name, lender_type, principal, installments, interest_rate_ea, first_due_date, notes, direction = "borrowed" }) {
     const hasInstallments = Number(installments) > 0;
+    const lent = direction === "lent";
     const { data, error } = await supabase
       .from("loans")
       .update({
         name: name.trim(),
-        lender_type,
+        lender_type: lent ? "person" : lender_type,
         principal: Number(principal),
         installments: hasInstallments ? parseInt(installments) : null,
         interest_rate_ea: hasInstallments ? Number(interest_rate_ea) || 0 : 0,
         first_due_date: first_due_date || null,
         notes: notes?.trim() || null,
-        color: LENDER_TYPES[lender_type]?.color
+        color: lent ? "#10B981" : LENDER_TYPES[lender_type]?.color
       })
       .eq("id", id)
       .select(LOAN_COLUMNS)
@@ -106,24 +117,27 @@ export const loanService = {
     return true;
   },
 
-  // Registra el pago como gasto (el trigger descuenta la cuenta) y lo anota en el préstamo
+  // Registra el pago como gasto (el trigger descuenta la cuenta) y lo anota en el préstamo.
+  // Si te deben, es un cobro: entra a la cuenta como ingreso de traslado (no cuenta como ingreso del mes).
   async addPayment({ loan, amount, from_wallet_id, category_id = null, date = null }) {
+    const lent = isLent(loan);
     const userId = await requireUserId();
     const value = parseFloat(amount);
     if (isNaN(value) || value <= 0) throw new Error("Monto inválido");
 
     const summary = this.calculateSummary(loan);
     if (value > summary.remaining) {
-      throw new Error(`El pago supera el saldo pendiente ($ ${summary.remaining.toLocaleString("es-CO")}).`);
+      throw new Error(`${lent ? "El cobro" : "El pago"} supera el saldo pendiente ($ ${summary.remaining.toLocaleString("es-CO")}).`);
     }
 
     const transaction = await transactionService.addTransaction({
       wallet_id: from_wallet_id,
-      category_id: category_id || (await categoryService.debtCategory("loan")).id,
-      type: "expense",
-      title: `Pago préstamo: ${loan.name}`,
+      category_id: lent ? (await categoryService.debtCategory("lent")).id : category_id || (await categoryService.debtCategory("loan")).id,
+      type: lent ? "income" : "expense",
+      title: `${lent ? "Cobro" : "Pago"} préstamo: ${loan.name}`,
       amount: value,
-      date
+      date,
+      is_transfer: lent
     });
 
     const { error } = await supabase.from("loan_payments").insert([{
@@ -211,14 +225,15 @@ export const loanService = {
 
     try {
       const loans = await this.getLoans();
-      if (!loans || loans.length === 0) return empty;
+      if (!loans || loans.every(isLent)) return empty;
 
       const now = new Date();
       const currentYear = now.getFullYear();
       const currentMonth = now.getMonth() + 1;
       const currentMonthStr = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
 
-      const rows = loans.map((loan) => ({ loan, summary: this.calculateSummary(loan) }));
+      // Lo que te deben no es deuda tuya: no entra al banner ni a los avisos de pago
+      const rows = loans.filter((loan) => !isLent(loan)).map((loan) => ({ loan, summary: this.calculateSummary(loan) }));
       const active = rows.filter((r) => !r.summary.isPaid);
 
       if (active.length === 0) {

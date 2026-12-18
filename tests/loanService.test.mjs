@@ -2,7 +2,7 @@
 // Ejecutar: node --import ./tests/helpers/register.mjs --test tests/
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loanService, isMissingLoansTable } from "../src/lib/services/loanService.js";
+import { loanService, isMissingLoansTable, isLent } from "../src/lib/services/loanService.js";
 
 const calc = (loan) => loanService.calculateSummary({ payments: [], ...loan });
 
@@ -66,4 +66,21 @@ test("reconoce el error de tabla de préstamos inexistente", () => {
   assert.equal(isMissingLoansTable({ code: "42P01", message: "" }), true);
   assert.equal(isMissingLoansTable({ code: "PGRST205", message: "" }), true);
   assert.equal(isMissingLoansTable({ code: "23505", message: "duplicate key" }), false);
+});
+
+test("lo que te deben no cuenta como deuda en el banner de Inicio", async () => {
+  const original = loanService.getLoans;
+  try {
+    const mine = { id: "a", direction: "borrowed", principal: 100000, installments: null, interest_rate_ea: 0, first_due_date: null, payments: [] };
+    const owed = { id: "b", direction: "lent", principal: 500000, installments: null, interest_rate_ea: 0, first_due_date: null, payments: [] };
+    loanService.getLoans = async () => [mine, owed];
+    assert.equal((await loanService.getTotalLoanSummary()).totalRemaining, 100000);
+    loanService.getLoans = async () => [owed];
+    assert.equal((await loanService.getTotalLoanSummary()).hasLoans, false);
+    assert.equal(isLent(owed), true);
+    assert.equal(isLent(mine), false);
+    assert.equal(isLent({}), false);
+  } finally {
+    loanService.getLoans = original;
+  }
 });
