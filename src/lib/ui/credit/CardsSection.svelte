@@ -13,6 +13,7 @@
 	import { skeletonHtml } from '#lib/components/skeleton.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
+	import InstallmentsPicker from '#lib/ui/InstallmentsPicker.svelte';
 
 	let base = $state(null); // tarjetas, cuentas, categorías y movimientos del mes
 	let selectedId = $state(null);
@@ -324,7 +325,7 @@
 			<div class="form-group"><label for="adv-amt">Monto</label><input id="adv-amt" bind:value={f.amountText} oninput={formatMoneyInput} inputmode="numeric" placeholder="300.000" required /></div>
 			<div class="form-group">
 				<label for="adv-n">Cuotas</label>
-				<select id="adv-n" bind:value={f.installments}>{#each [6, 12, 24, 36] as n (n)}<option value={n}>{n} cuotas</option>{/each}</select>
+				<InstallmentsPicker id="adv-n" bind:value={f.installments} quick={[6, 12, 24, 36]} />
 			</div>
 		</div>
 		<div class="form-group">
