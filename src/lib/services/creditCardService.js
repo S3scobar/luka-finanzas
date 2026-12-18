@@ -4,6 +4,7 @@ import { walletService } from "./walletService.js";
 import { transactionService } from "./transactionService.js";
 import { categoryService } from "./categoryService.js";
 import { todayLocal } from "../utils.js";
+import { validInstallments, MAX_INSTALLMENTS } from "../installments.js";
 
 export const creditCardService = {
   // Obtener todas las tarjetas
@@ -152,6 +153,9 @@ export const creditCardService = {
   async addPurchase({ card_id, category_id, title, total_amount, installments = 1, is_advance = false, advance_fee = 0, target_wallet_id = null, is_zero_interest = false }) {
     const userId = await requireUserId();
 
+    const quotas = validInstallments(installments);
+    if (!quotas) throw new Error(`Las cuotas deben estar entre 1 y ${MAX_INSTALLMENTS}.`);
+
     const amount = parseFloat(total_amount);
     const fee = parseFloat(advance_fee) || 0;
     const totalImpact = amount + fee;
@@ -175,7 +179,7 @@ export const creditCardService = {
           category_id: finalCategoryId,
           title: title.trim(),
           total_amount: amount,
-          installments: parseInt(installments) || 1,
+          installments: quotas,
           installments_paid: 0,
           is_advance,
           advance_fee: fee,

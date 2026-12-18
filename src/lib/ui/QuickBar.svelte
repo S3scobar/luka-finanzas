@@ -7,10 +7,10 @@
 	import { isRapid, MIN_SHOW_MS } from '#lib/registroFx.js';
 	import Sheet from './Sheet.svelte';
 	import RegistroOverlay from './RegistroOverlay.svelte';
+	import InstallmentsPicker from './InstallmentsPicker.svelte';
 
 	let { wallets, categories, creditCards = [], onsaved } = $props();
 
-	const INSTALLMENTS = [1, 2, 3, 6, 12, 24, 36];
 	const cop = (n) => Math.round(n).toLocaleString('es-CO');
 
 	let type = $state('expense');
@@ -139,10 +139,8 @@
 	{#if card}
 		<div class="credit-cuotas-bar">
 			<div class="cuotas-row">
-				<label for="quick-installments"><i class="ph-duotone ph-stack text-primary" aria-hidden="true"></i> Cuotas de la compra:</label>
-				<select id="quick-installments" class="cuotas-select" bind:value={installments}>
-					{#each INSTALLMENTS as n (n)}<option value={n}>{n === 1 ? '1 cuota (Sin interés)' : `${n} cuotas`}</option>{/each}
-				</select>
+				<label for="quick-installments"><i class="ph-duotone ph-stack text-primary" aria-hidden="true"></i> Cuotas de la compra{installments === 1 ? ' (sin interés)' : ''}:</label>
+				<InstallmentsPicker id="quick-installments" bind:value={installments} />
 			</div>
 			{#if installments > 1}
 				<label class="zero-interest-wrap">
