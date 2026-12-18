@@ -7,10 +7,10 @@
 	import { isRapid, MIN_SHOW_MS } from '#lib/registroFx.js';
 	import Sheet from './Sheet.svelte';
 	import RegistroOverlay from './RegistroOverlay.svelte';
+	import InstallmentsPicker from './InstallmentsPicker.svelte';
 
 	let { wallets, categories, creditCards = [], onsaved } = $props();
 
-	const INSTALLMENTS = [1, 2, 3, 6, 12, 24, 36];
 	const cop = (n) => Math.round(n).toLocaleString('es-CO');
 
 	let type = $state('expense');
@@ -33,11 +33,13 @@
 	const card = $derived(isExpense ? creditCards.find((c) => c.wallet_id === wallet?.id) : null);
 	const typeCats = $derived(categories.filter((c) => c.type === type));
 	const favorites = $derived(
-		categories
-			.filter((c) => c.type === 'expense' && c.is_favorite)
+		typeCats
+			.filter((c) => c.is_favorite)
 			.sort((a, b) => a.favorite_order - b.favorite_order)
 			.slice(0, 4)
 	);
+	// Sin favoritas elegidas, los ingresos muestran las primeras 4 (los gastos solo muestran "Más")
+	const shown = $derived(favorites.length || isExpense ? favorites : typeCats.slice(0, 4));
 	const firstQuota = $derived.by(() => {
 		if (!card || !amount) return null;
 		const monthly = Math.pow(1 + Number(card.interest_rate_ea) / 100, 1 / 12) - 1;
@@ -137,10 +139,8 @@
 	{#if card}
 		<div class="credit-cuotas-bar">
 			<div class="cuotas-row">
-				<label for="quick-installments"><i class="ph-duotone ph-stack text-primary" aria-hidden="true"></i> Cuotas de la compra:</label>
-				<select id="quick-installments" class="cuotas-select" bind:value={installments}>
-					{#each INSTALLMENTS as n (n)}<option value={n}>{n === 1 ? '1 cuota (Sin interés)' : `${n} cuotas`}</option>{/each}
-				</select>
+				<label for="quick-installments"><i class="ph-duotone ph-stack text-primary" aria-hidden="true"></i> Cuotas de la compra{installments === 1 ? ' (sin interés)' : ''}:</label>
+				<InstallmentsPicker id="quick-installments" bind:value={installments} />
 			</div>
 			{#if installments > 1}
 				<label class="zero-interest-wrap">
@@ -169,7 +169,7 @@
 
 	<p class="qb-k qb-hint">Toca una categoría para guardar</p>
 	<div class="qb-cats">
-		{#each isExpense ? favorites : typeCats.slice(0, 4) as cat (cat.id)}
+		{#each shown as cat (cat.id)}
 			<button type="button" class="qb-cat" title={cat.name} onclick={() => save(cat.id)}>
 				<span class="qb-tile" style:--c={cat.color}><i class={icon(cat)} aria-hidden="true"></i></span>
 				<span class="qb-name">{cat.name}</span>

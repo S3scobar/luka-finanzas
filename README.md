@@ -26,7 +26,7 @@ Casi todas las apps de finanzas te piden demasiado: configurar cuentas, categor�
 
 <div align="center">
 
-| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **40 pruebas** | **19 versiones** |
+| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **51 pruebas** | **20 versiones** |
 | :---: | :---: | :---: | :---: | :---: |
 | monto y categoría: registrado | COP, USD y EUR | cada usuario ve solo lo suyo | corren en cada PR | publicadas con CHANGELOG |
 
@@ -227,7 +227,7 @@ Las cuentas no se pueden «descuadrar» por descuido del cliente: la base de dat
 
 ### Calidad y flujo de trabajo
 
-- **Pruebas automáticas** (`npm test`, 40 pruebas con `node:test`) de préstamos, monedas, ahorro, análisis, fechas locales, el panel de escritorio y la animación de registro.
+- **Pruebas automáticas** (`npm test`, 51 pruebas con `node:test`) de préstamos, monedas, ahorro, análisis, fechas locales, el panel de escritorio y la animación de registro.
 - **CI en GitHub Actions** («Pruebas y build»): pruebas, `svelte-check` y build completo en cada push y cada PR.
 - **Git Flow:** `main` solo recibe versiones etiquetadas; el trabajo pasa por `feature/*`, `bugfix/*`, `release/*` y `hotfix/*`, siempre con PR y CI en verde.
 - **Commits atómicos** con Conventional Commits, **versionado semántico** y [CHANGELOG](CHANGELOG.md) (Keep a Changelog). Las normas están en [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -349,6 +349,7 @@ Cada iteración tiene su etiqueta y su entrada en el [CHANGELOG](CHANGELOG.md).
 | 3.5.1 | 29 nov | Animación a pantalla completa al registrar y frase junto a la llama |
 | 3.5.2 | 30 nov | Corrección de la fecha al registrar de noche |
 | 3.6.0 | 5 dic | Importar movimientos con tu IA e ingresos frente al mes pasado |
+| 3.7.0 | 17 dic | Préstamos Me deben, cuotas libres hasta 64 y animación al transferir |
 
 ```bash
 git log --graph --oneline --decorate --first-parent develop
