@@ -33,11 +33,13 @@
 	const card = $derived(isExpense ? creditCards.find((c) => c.wallet_id === wallet?.id) : null);
 	const typeCats = $derived(categories.filter((c) => c.type === type));
 	const favorites = $derived(
-		categories
-			.filter((c) => c.type === 'expense' && c.is_favorite)
+		typeCats
+			.filter((c) => c.is_favorite)
 			.sort((a, b) => a.favorite_order - b.favorite_order)
 			.slice(0, 4)
 	);
+	// Sin favoritas elegidas, los ingresos muestran las primeras 4 (los gastos solo muestran "Más")
+	const shown = $derived(favorites.length || isExpense ? favorites : typeCats.slice(0, 4));
 	const firstQuota = $derived.by(() => {
 		if (!card || !amount) return null;
 		const monthly = Math.pow(1 + Number(card.interest_rate_ea) / 100, 1 / 12) - 1;
@@ -169,7 +171,7 @@
 
 	<p class="qb-k qb-hint">Toca una categoría para guardar</p>
 	<div class="qb-cats">
-		{#each isExpense ? favorites : typeCats.slice(0, 4) as cat (cat.id)}
+		{#each shown as cat (cat.id)}
 			<button type="button" class="qb-cat" title={cat.name} onclick={() => save(cat.id)}>
 				<span class="qb-tile" style:--c={cat.color}><i class={icon(cat)} aria-hidden="true"></i></span>
 				<span class="qb-name">{cat.name}</span>
