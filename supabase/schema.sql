@@ -120,6 +120,7 @@ create table public.loans (
   id uuid primary key default extensions.uuid_generate_v4(),
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
+  direction text not null default 'borrowed' check (direction in ('borrowed', 'lent')), -- borrowed: tú debes · lent: te deben
   lender_type text not null default 'person' check (lender_type in ('app', 'person', 'bank')),
   principal numeric not null check (principal > 0),
   interest_rate_ea numeric not null default 0 check (interest_rate_ea >= 0),
