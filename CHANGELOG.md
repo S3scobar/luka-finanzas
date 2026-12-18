@@ -9,6 +9,8 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [3.6.0] - 2026-12-05
+
 ### Cambiado
 
 - README reescrito para presentar el producto: banner, funciones con capturas de secciones de la app (claro, oscuro y escritorio) y, al final, arquitectura, base de datos, seguridad y flujo de trabajo.
@@ -249,6 +251,11 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 - Tutorial del primer ingreso y tema claro u oscuro.
 - Cuentas de usuario con Supabase Auth; despliegue en Vercel.
 
+[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.2...v3.6.0
+[3.5.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.1...v3.5.2
+[3.5.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.0...v3.5.1
+[3.5.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.2...v3.5.0
 [3.4.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.1...v3.4.2
 [3.4.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.3.0...v3.4.0

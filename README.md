@@ -26,7 +26,7 @@ Casi todas las apps de finanzas te piden demasiado: configurar cuentas, categor�
 
 <div align="center">
 
-| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **40 pruebas** | **18 versiones** |
+| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **40 pruebas** | **19 versiones** |
 | :---: | :---: | :---: | :---: | :---: |
 | monto y categoría: registrado | COP, USD y EUR | cada usuario ve solo lo suyo | corren en cada PR | publicadas con CHANGELOG |
 
@@ -348,6 +348,7 @@ Cada iteración tiene su etiqueta y su entrada en el [CHANGELOG](CHANGELOG.md).
 | 3.5.0 | 28 nov | Llama de ahorro, ahorro como transferencia y recompensa al registrar |
 | 3.5.1 | 29 nov | Animación a pantalla completa al registrar y frase junto a la llama |
 | 3.5.2 | 30 nov | Corrección de la fecha al registrar de noche |
+| 3.6.0 | 5 dic | Importar movimientos con tu IA e ingresos frente al mes pasado |
 
 ```bash
 git log --graph --oneline --decorate --first-parent develop
