@@ -13,6 +13,8 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import IconPicker from '#lib/ui/IconPicker.svelte';
 	import ImportSheet from '#lib/ui/ImportSheet.svelte';
+	import TransferOverlay from '#lib/ui/TransferOverlay.svelte';
+	import { MIN_SHOW_MS } from '#lib/registroFx.js';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
 
 	const PREVIEW = 4; // categorías visibles antes de "Ver todas"
@@ -127,8 +129,32 @@
 			const { id, name, type, icon, color } = cForm;
 			return id ? categoryService.updateCategory(id, { name: name.trim(), icon, color }) : categoryService.createCategory({ name: name.trim(), type, icon, color });
 		});
-	const saveTransfer = (e) =>
-		submit(e, transferSheet, () => walletService.transfer({ from_wallet_id: tForm.from, to_wallet_id: tForm.to, amount: parseCurrencyInput(tForm.amountText) }));
+	// La hoja es un <dialog> (capa superior): se cierra al empezar para que se vea la animación; si falla, se reabre con el error
+	let tfx = $state(null);
+	async function saveTransfer(e) {
+		e.preventDefault();
+		const amount = parseCurrencyInput(tForm.amountText);
+		const to = destinations.find((w) => w.id === tForm.to);
+		if (!(amount > 0) || !to) return (formError = 'Ingresa un monto mayor a 0.');
+		busy = true;
+		formError = '';
+		const pick = (w) => ({ name: w.name, color: w.color, icon: w.icon });
+		transferSheet.close();
+		tfx = { amount, currency: fromW.currency, from: pick(fromW), to: pick(to), done: false };
+		const minShow = new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : MIN_SHOW_MS));
+		try {
+			await walletService.transfer({ from_wallet_id: fromW.id, to_wallet_id: to.id, amount });
+			load();
+			await minShow;
+			if (tfx) tfx.done = true;
+		} catch (err) {
+			tfx = null;
+			formError = err?.message || 'No se pudo transferir.';
+			transferSheet.open();
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <svelte:head><title>Billeteras · LUKA</title></svelte:head>
@@ -301,6 +327,8 @@
 		<button class="btn btn-primary btn-block sheet-submit" disabled={busy}>{cForm.id ? 'Guardar cambios' : 'Crear categoría'}</button>
 	</form>
 </Sheet>
+
+{#if tfx}<TransferOverlay fx={tfx} onclose={() => (tfx = null)} />{/if}
 
 <ImportSheet bind:this={importSheet} wallets={own} categories={d?.categories ?? []} onsaved={load} />
 

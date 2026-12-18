@@ -33,7 +33,7 @@ function tone(f, t, dur, type, vol, f2) {
 
 export function celebrate(type) {
 	const income = type === 'income';
-	if (getPref('vibrate') && navigator.vibrate) { try { navigator.vibrate(income ? [10, 40, 14] : [12]); } catch { /* ignorar */ } }
+	if (getPref('vibrate') && navigator.vibrate) { try { navigator.vibrate(income || type === 'transfer' ? [10, 40, 14] : [12]); } catch { /* ignorar */ } }
 	if (!getPref('sound')) return;
 	try {
 		const AC = window.AudioContext || window.webkitAudioContext;
@@ -41,7 +41,8 @@ export function celebrate(type) {
 		ac ??= new AC();
 		if (ac.state === 'suspended') ac.resume();
 		const t = ac.currentTime + 0.01;
-		if (income) { tone(784, t, 0.22, 'triangle', 0.1); tone(1175, t + 0.08, 0.28, 'triangle', 0.09); }
+		if (type === 'transfer') { tone(523, t, 0.16, 'triangle', 0.09); tone(784, t + 0.1, 0.24, 'triangle', 0.08); }
+		else if (income) { tone(784, t, 0.22, 'triangle', 0.1); tone(1175, t + 0.08, 0.28, 'triangle', 0.09); }
 		else { tone(220, t, 0.16, 'sine', 0.16, 120); tone(1500, t, 0.03, 'square', 0.015); }
 	} catch { /* el audio nunca debe romper el registro */ }
 }
