@@ -44,10 +44,11 @@
 	// El cupo de una tarjeta no es dinero propio: no suma al total (igual que en Inicio)
 	const own = $derived(d ? d.wallets.filter((w) => !d.cardWallets.has(w.id)) : []);
 	const total = $derived(own.reduce((s, w) => s + inBase(w), 0));
+	// Favoritas de la pestaña activa (4 para gastos y 4 para ingresos)
 	const favIds = $derived(
-		d ? d.categories.filter((c) => c.type === 'expense' && c.is_favorite).sort((a, b) => a.favorite_order - b.favorite_order).map((c) => c.id) : []
+		d ? d.categories.filter((c) => c.type === tab && c.is_favorite).sort((a, b) => a.favorite_order - b.favorite_order).map((c) => c.id) : []
 	);
-	// En Gastos las favoritas van primero: son las que aparecen en el registro rápido
+	// Las favoritas van primero: son las que aparecen en el registro rápido
 	const cats = $derived(
 		d ? d.categories.filter((c) => c.type === tab).sort((a, b) => (favIds.indexOf(a.id) + 1 || 99) - (favIds.indexOf(b.id) + 1 || 99)) : []
 	);
@@ -59,9 +60,9 @@
 		const ids = favIds.includes(cat.id) ? favIds.filter((id) => id !== cat.id) : [...favIds, cat.id];
 		if (ids.length > 4) return (favNote = 'Solo puedes tener 4 favoritas. Quita una para elegir otra.');
 		favNote = '';
-		for (const c of d.categories) if (c.type === 'expense') [c.is_favorite, c.favorite_order] = [ids.includes(c.id), ids.indexOf(c.id) + 1];
+		for (const c of d.categories) if (c.type === tab) [c.is_favorite, c.favorite_order] = [ids.includes(c.id), ids.indexOf(c.id) + 1];
 		// En cola: dos toques rápidos no se pisan en la base
-		favQueue = favQueue.then(() => categoryService.setFavoriteCategories(ids)).catch((err) => (notifyError(err), load()));
+		favQueue = favQueue.then(() => categoryService.setFavoriteCategories(ids, tab)).catch((err) => (notifyError(err), load()));
 	}
 
 	async function remove(kind, item) {
@@ -198,7 +199,7 @@
 				<div class="section-header">
 					<div>
 						<h3 id="c-title"><i class="ph-duotone ph-tag" aria-hidden="true"></i> Categorías</h3>
-						<p>{tab === 'expense' ? 'Toca la estrella para elegir tus 4 favoritas del registro rápido.' : 'Categorías para tus ingresos.'}</p>
+						<p>Toca la estrella para elegir tus 4 favoritas de {tab === 'expense' ? 'gastos' : 'ingresos'} en el registro rápido.</p>
 					</div>
 					<div class="section-actions">
 						<button type="button" class="btn btn-secondary btn-sm" onclick={() => openCat()}><i class="ph-bold ph-plus" aria-hidden="true"></i> Nueva</button>
@@ -219,11 +220,9 @@
 					{#each showAllCats ? cats : cats.slice(0, PREVIEW) as cat (cat.id)}
 						{@const order = favIds.indexOf(cat.id) + 1}
 						<li class="category-manage-card" class:is-selected={order > 0} transition:slide={{ duration: 200 }}>
-							{#if tab === 'expense'}
-								<button type="button" class="fav-badge" aria-pressed={order > 0} aria-label={order ? `Quitar ${cat.name} de favoritas` : `Fijar ${cat.name} como favorita`} onclick={() => toggleFav(cat)}>
-									{#if order}#{order}{:else}<i class="ph-bold ph-star" aria-hidden="true"></i>{/if}
-								</button>
-							{/if}
+							<button type="button" class="fav-badge" aria-pressed={order > 0} aria-label={order ? `Quitar ${cat.name} de favoritas` : `Fijar ${cat.name} como favorita`} onclick={() => toggleFav(cat)}>
+								{#if order}#{order}{:else}<i class="ph-bold ph-star" aria-hidden="true"></i>{/if}
+							</button>
 							<div class="cat-icon-box" style:background-color={cat.color + '25'} style:color={cat.color}><i class={resolveIconClass(cat.icon)} aria-hidden="true"></i></div>
 							<span class="cat-name">{cat.name}</span>
 							<div class="cat-card-actions">

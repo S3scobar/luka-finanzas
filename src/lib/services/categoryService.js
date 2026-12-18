@@ -67,8 +67,8 @@ export const categoryService = {
     return data;
   },
 
-  // Configurar las 4 favoritas
-  async setFavoriteCategories(favoriteIds) {
+  // Configurar las 4 favoritas de un tipo (gastos o ingresos)
+  async setFavoriteCategories(favoriteIds, type = "expense") {
     if (!Array.isArray(favoriteIds) || favoriteIds.length > 4) {
       throw new Error("Debes seleccionar un máximo de 4 categorías favoritas");
     }
@@ -79,7 +79,7 @@ export const categoryService = {
       .from("categories")
       .update({ is_favorite: false, favorite_order: 0 })
       .eq("user_id", userId)
-      .eq("type", "expense");
+      .eq("type", type);
 
     if (resetError) throw resetError;
 
