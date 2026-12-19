@@ -2,13 +2,13 @@
 	// Número de cuotas: atajos para las más usadas y un campo para escribir cualquier valor (1 a 64).
 	import { QUICK_INSTALLMENTS, MAX_INSTALLMENTS, parseInstallmentsInput } from '#lib/installments.js';
 
-	let { value = $bindable(1), id, quick = QUICK_INSTALLMENTS } = $props();
+	let { value = $bindable(), id, quick = QUICK_INSTALLMENTS } = $props();
 
 	// El campo guarda el texto mientras se escribe: borrar el número para teclear otro no lo devuelve a 1
-	let text = $state(String(value));
+	let text = $state(String(value ?? ''));
 	let editing = false;
 	$effect(() => {
-		const v = String(value); // se lee siempre para que el efecto siga al valor
+		const v = String(value ?? ''); // se lee siempre para que el efecto siga al valor
 		if (!editing) text = v;
 	});
 
@@ -18,7 +18,7 @@
 		text = n === null ? '' : String(n);
 		if (n !== null) value = n;
 	}
-	const onBlur = () => ((editing = false), (text = String(value)));
+	const onBlur = () => ((editing = false), (text = String(value ?? '')));
 </script>
 
 <div class="ip" role="group" aria-label="Número de cuotas">
