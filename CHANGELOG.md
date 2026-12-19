@@ -9,6 +9,12 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [3.7.1] - 2026-12-19
+
+### Corregido
+
+- La pestaña Crédito mostraba «500 Internal Error» desde la 3.7.0: el nuevo selector de cuotas fallaba al abrirse el formulario de avance en efectivo.
+
 ## [3.7.0] - 2026-12-17
 
 ### Añadido
@@ -263,7 +269,8 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 - Tutorial del primer ingreso y tema claro u oscuro.
 - Cuentas de usuario con Supabase Auth; despliegue en Vercel.
 
-[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.7.0...HEAD
+[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.7.1...HEAD
+[3.7.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.7.0...v3.7.1
 [3.7.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.2...v3.6.0
 [3.5.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.1...v3.5.2
