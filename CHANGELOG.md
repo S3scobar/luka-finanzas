@@ -9,6 +9,14 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Añadido
+
+- Compra vieja en Tarjetas: registra una compra que ya vienes pagando indicando la fecha real, las cuotas totales y cuántas ya pagaste. Solo ocupa cupo el capital que todavía debes, y LUKA muestra la próxima cuota, el capital pendiente y los intereses pagados y por pagar (las primeras cuotas pagan más interés que las últimas). Sirve para cuadrar el cupo con el extracto del banco.
+
+### Corregido
+
+- Al eliminar una compra con tarjeta solo se devuelve el cupo que aún ocupaba; antes se devolvía el valor completo aunque ya tuviera cuotas pagadas.
+
 ## [3.7.1] - 2026-12-19
 
 ### Corregido
