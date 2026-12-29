@@ -9,6 +9,32 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Añadido
+
+- Compra vieja en Tarjetas: registra una compra que ya vienes pagando indicando la fecha real, las cuotas totales y cuántas ya pagaste. Solo ocupa cupo el capital que todavía debes, y LUKA muestra la próxima cuota, el capital pendiente y los intereses pagados y por pagar (las primeras cuotas pagan más interés que las últimas). Sirve para cuadrar el cupo con el extracto del banco.
+
+### Corregido
+
+- Al eliminar una compra con tarjeta solo se devuelve el cupo que aún ocupaba; antes se devolvía el valor completo aunque ya tuviera cuotas pagadas.
+
+## [3.7.1] - 2026-12-19
+
+### Corregido
+
+- La pestaña Crédito mostraba «500 Internal Error» desde la 3.7.0: el nuevo selector de cuotas fallaba al abrirse el formulario de avance en efectivo.
+
+## [3.7.0] - 2026-12-17
+
+### Añadido
+
+- Préstamos "Me deben": en Préstamos hay dos pestañas, Debo y Me deben. En Me deben anotas a quién le prestaste, cuánto y hasta cuándo (con cuotas e interés opcionales) y registras cada cobro. El cobro entra a tu cuenta como traslado, sin contarlo como ingreso del mes, y lo que te deben no aparece como deuda en Inicio ni en los avisos. Requiere ejecutar `supabase/migrations/20261218_loans_direction.sql`.
+- Cuotas libres de 1 a 64 en las compras con tarjeta y en el avance en efectivo: escribes el número que necesites y quedan atajos para 1, 2, 3, 6, 12, 24 y 36.
+- Animación a pantalla completa al transferir entre cuentas: el dinero viaja de una cuenta a la otra y se confirma al llegar. Respeta "reducir movimiento".
+
+### Cambiado
+
+- Las 4 categorías favoritas del registro rápido ahora también se eligen para Ingresos, no solo para Gastos.
+
 ## [3.6.0] - 2026-12-05
 
 ### Cambiado
@@ -251,7 +277,9 @@ Todos los cambios relevantes de LUKA se documentan aquí. El formato sigue
 - Tutorial del primer ingreso y tema claro u oscuro.
 - Cuentas de usuario con Supabase Auth; despliegue en Vercel.
 
-[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.6.0...HEAD
+[Sin publicar]: https://github.com/S3scobar/luka-finanzas/compare/v3.7.1...HEAD
+[3.7.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.7.0...v3.7.1
+[3.7.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.2...v3.6.0
 [3.5.2]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.1...v3.5.2
 [3.5.1]: https://github.com/S3scobar/luka-finanzas/compare/v3.5.0...v3.5.1

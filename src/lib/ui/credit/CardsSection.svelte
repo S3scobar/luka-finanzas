@@ -9,7 +9,8 @@
 	import { formatMoney } from '#lib/services/currencyService.js';
 	import { parseCurrencyInput, formatMoneyInput } from '#lib/currencyFormatter.js';
 	import { resolveIconClass } from '#lib/icons.js';
-	import { formatShortDate, notifyError } from '#lib/utils.js';
+	import { formatShortDate, notifyError, todayLocal } from '#lib/utils.js';
+	import { purchaseProgress } from '#lib/installments.js';
 	import { skeletonHtml } from '#lib/components/skeleton.js';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import ColorPicker from '#lib/ui/ColorPicker.svelte';
@@ -73,7 +74,7 @@
 	}
 
 	// ---------- Hojas ----------
-	let cardSheet, paySheet, advSheet;
+	let cardSheet, paySheet, advSheet, oldSheet;
 	let f = $state({});
 	let formError = $state('');
 	let busy = $state(false);
@@ -85,6 +86,18 @@
 			: { name: '', limitText: '', interest_rate_ea: 25, cutoff_day: '', payment_due_day: '', feeText: '0', color: '#8B5CF6' });
 	const openPay = () => open(paySheet, { amountText: (due || st.totalDebt).toLocaleString('es-CO'), from: debit[0]?.id, category: base.debtId });
 	const openAdv = () => open(advSheet, { title: '', amountText: '', installments: 12, category_id: base.categories[0]?.id, target: debit[0]?.id, feeText: '6.800' });
+
+	const openOld = () => open(oldSheet, { title: '', amountText: '', installments: 12, paid: 1, date: todayLocal(), zero: false, category_id: base.categories[0]?.id });
+
+	// Compra vieja: como mucho falta una cuota, así que las pagadas son menos que el total
+	const oldMax = $derived(Math.max(0, (f.installments || 1) - 1));
+	const oldPaid = $derived(Math.min(f.paid ?? 0, oldMax));
+	const oldSim = $derived.by(() => {
+		const total = parseCurrencyInput(f.amountText);
+		if (!card || !total || !f.installments || f.installments < 2) return null;
+		return purchaseProgress({ total, installments: f.installments, paid: oldPaid, rateEA: card.interest_rate_ea, zeroInterest: f.zero });
+	});
+	const stepPaid = (d) => (f.paid = Math.min(oldMax, Math.max(0, oldPaid + d)));
 
 	// Simulación del avance: primera cuota = capital + interés del mes (tasa E.A. a mensual)
 	const advSim = $derived.by(() => {
@@ -134,6 +147,20 @@
 				is_advance: true,
 				advance_fee: parseCurrencyInput(f.feeText),
 				target_wallet_id: f.target
+			})
+		);
+
+	const addOld = (e) =>
+		submit(e, oldSheet, () =>
+			creditCardService.addPurchase({
+				card_id: card.id,
+				category_id: f.category_id,
+				title: f.title.trim(),
+				total_amount: parseCurrencyInput(f.amountText),
+				installments: f.installments,
+				installments_paid: oldPaid,
+				purchase_date: f.date,
+				is_zero_interest: f.zero
 			})
 		);
 
@@ -219,6 +246,7 @@
 						<i class="ph-bold ph-check-circle" aria-hidden="true"></i> {isPaid ? 'Abonar a capital' : 'Pagar tarjeta'}
 					</button>
 					<button type="button" class="btn btn-secondary" onclick={openAdv}><i class="ph-bold ph-hand-coins" aria-hidden="true"></i> Avance</button>
+					<button type="button" class="btn btn-secondary" onclick={openOld}><i class="ph-bold ph-clock-counter-clockwise" aria-hidden="true"></i> Compra vieja</button>
 				</div>
 			</section>
 
@@ -234,7 +262,7 @@
 					<div class="empty-state">
 						<i class="ph-duotone ph-thumbs-up empty-icon text-success" aria-hidden="true"></i>
 						<p>No tienes compras ni avances en esta tarjeta.</p>
-						<small>Las compras se registran desde Inicio eligiendo la tarjeta como cuenta.</small>
+						<small>Las compras nuevas se registran desde Inicio. Si ya vienes pagando una, usa «Compra vieja».</small>
 					</div>
 				{:else}
 					<ul class="purchases-list" role="list">
@@ -347,3 +375,68 @@
 		<button class="btn btn-primary btn-block sheet-submit" disabled={busy}>Confirmar avance</button>
 	</form>
 </Sheet>
+
+<Sheet bind:this={oldSheet} title="Compra vieja">
+	<form onsubmit={addOld}>
+		<p class="profile-help">Registra una compra que ya empezaste a pagar. Solo ocupa cupo lo que todavía debes.</p>
+		<div class="form-group"><label for="old-title">¿Qué compraste?</label><input id="old-title" bind:value={f.title} placeholder="Ej. Nevera, celular" maxlength="60" required /></div>
+		<div class="form-grid-2">
+			<div class="form-group"><label for="old-amt">Valor de la compra</label><input id="old-amt" bind:value={f.amountText} oninput={formatMoneyInput} inputmode="numeric" placeholder="2.400.000" required /></div>
+			<div class="form-group"><label for="old-date">Fecha de compra</label><input id="old-date" type="date" bind:value={f.date} max={todayLocal()} required /></div>
+		</div>
+		<div class="form-group">
+			<label for="old-n">Cuotas en total</label>
+			<InstallmentsPicker id="old-n" bind:value={f.installments} quick={[3, 6, 12, 24, 36]} />
+		</div>
+		<div class="form-group">
+			<span class="label-like" id="old-paid-l">Cuotas que ya pagaste</span>
+			<div class="old-stepper" role="group" aria-labelledby="old-paid-l">
+				<button type="button" class="old-step" aria-label="Una cuota menos" disabled={oldPaid <= 0} onclick={() => stepPaid(-1)}><i class="ph-bold ph-minus" aria-hidden="true"></i></button>
+				<div class="old-count" aria-live="polite"><strong>{oldPaid}</strong><span>de {f.installments || 0}</span></div>
+				<button type="button" class="old-step old-step-main" aria-label="Una cuota más" disabled={oldPaid >= oldMax} onclick={() => stepPaid(1)}><i class="ph-bold ph-plus" aria-hidden="true"></i></button>
+			</div>
+			<small class="old-help">Cuenta las que ya salieron en tus extractos. Las primeras cuotas llevan más intereses que las últimas, por eso LUKA calcula tu saldo real y no solo divide.</small>
+		</div>
+		<label class="old-check"><input type="checkbox" bind:checked={f.zero} /> Sin intereses (cuotas al 0 %)</label>
+		<div class="form-group">
+			<label for="old-cat">Categoría</label>
+			<select id="old-cat" bind:value={f.category_id} required>{#each base?.categories ?? [] as c (c.id)}<option value={c.id}>{c.name}</option>{/each}</select>
+		</div>
+		{#if oldSim}
+			<dl class="old-sim alert-info" aria-live="polite">
+				<div><dt>Te faltan {oldSim.left} {oldSim.left === 1 ? 'cuota' : 'cuotas'}, la próxima ≈</dt><dd>{formatMoney(oldSim.nextQuota)}</dd></div>
+				<div><dt>Capital que debes</dt><dd>{formatMoney(oldSim.capitalLeft)}</dd></div>
+				<div><dt>Intereses que te faltan</dt><dd>{formatMoney(oldSim.interestLeft)}</dd></div>
+				<div><dt>Intereses que ya pagaste</dt><dd>{formatMoney(oldSim.interestPaid)}</dd></div>
+				<small>Calculado con la tasa de esta tarjeta ({card.interest_rate_ea}% E.A.). Si tu extracto dice otra, cámbiala en «Editar tarjeta».</small>
+			</dl>
+		{:else if f.installments === 1}
+			<p class="alert-info">Una compra a una sola cuota no tiene cuotas pagadas. Elige 2 o más.</p>
+		{/if}
+		{#if formError}<div class="alert-error" role="alert">{formError}</div>{/if}
+		<button class="btn btn-primary btn-block sheet-submit" disabled={busy || !oldSim}>Guardar compra</button>
+	</form>
+</Sheet>
+
+<style>
+	.label-like { display: block; margin-bottom: 0.35rem; font-size: var(--fs-sm); font-weight: 600; color: var(--text-secondary); }
+	.old-stepper { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+	.old-step {
+		width: 48px; height: 48px; border-radius: 16px; border: 0; cursor: pointer; display: grid; place-items: center; font-size: 1.2rem;
+		background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); transition: transform 0.2s ease, opacity 0.2s ease;
+	}
+	.old-step-main { background: var(--primary); color: #fff; }
+	.old-step:active:not(:disabled) { transform: scale(0.95); }
+	.old-step:disabled { opacity: 0.35; cursor: default; }
+	.old-step:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+	.old-count { display: flex; align-items: baseline; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+	.old-count strong { font-size: 2.4rem; line-height: 1; letter-spacing: -0.02em; }
+	.old-count span { font-weight: 600; color: var(--text-secondary); }
+	.old-help { display: block; margin-top: 0.5rem; color: var(--text-secondary); line-height: 1.4; }
+	.old-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-bottom: 0.5rem; font-weight: 600; }
+	.old-sim { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0 1rem; font-variant-numeric: tabular-nums; }
+	.old-sim div { display: flex; justify-content: space-between; gap: 1rem; }
+	.old-sim dd { margin: 0; font-weight: 700; }
+	.old-sim small { color: var(--text-secondary); line-height: 1.4; }
+	@media (prefers-reduced-motion: reduce) { .old-step { transition: none; } }
+</style>
