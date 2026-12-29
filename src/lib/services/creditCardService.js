@@ -4,7 +4,7 @@ import { walletService } from "./walletService.js";
 import { transactionService } from "./transactionService.js";
 import { categoryService } from "./categoryService.js";
 import { todayLocal } from "../utils.js";
-import { validInstallments, MAX_INSTALLMENTS } from "../installments.js";
+import { validInstallments, remainingCapital, MAX_INSTALLMENTS } from "../installments.js";
 
 export const creditCardService = {
   // Obtener todas las tarjetas
@@ -150,15 +150,23 @@ export const creditCardService = {
   },
 
   // Registra una compra o un avance: descuenta cupo sin crear un gasto duplicado en transactions
-  async addPurchase({ card_id, category_id, title, total_amount, installments = 1, is_advance = false, advance_fee = 0, target_wallet_id = null, is_zero_interest = false }) {
+  // Una compra vieja trae las cuotas que ya se pagaron y su fecha real: solo ocupa cupo lo que falta
+  async addPurchase({ card_id, category_id, title, total_amount, installments = 1, installments_paid = 0, purchase_date = null, is_advance = false, advance_fee = 0, target_wallet_id = null, is_zero_interest = false }) {
     const userId = await requireUserId();
 
     const quotas = validInstallments(installments);
     if (!quotas) throw new Error(`Las cuotas deben estar entre 1 y ${MAX_INSTALLMENTS}.`);
 
+    const paid = Number(installments_paid) || 0;
+    if (!Number.isInteger(paid) || paid < 0 || paid >= quotas) {
+      throw new Error("Las cuotas pagadas deben ser menos que las cuotas totales.");
+    }
+    const date = purchase_date || todayLocal();
+    if (date > todayLocal()) throw new Error("La fecha de la compra no puede ser futura.");
+
     const amount = parseFloat(total_amount);
     const fee = parseFloat(advance_fee) || 0;
-    const totalImpact = amount + fee;
+    const totalImpact = remainingCapital(amount, quotas, paid) + fee;
 
     const { data: card, error: cardErr } = await supabase
       .from("credit_cards")
@@ -180,11 +188,11 @@ export const creditCardService = {
           title: title.trim(),
           total_amount: amount,
           installments: quotas,
-          installments_paid: 0,
+          installments_paid: paid,
           is_advance,
           advance_fee: fee,
           is_zero_interest: Boolean(is_zero_interest),
-          purchase_date: todayLocal(),
+          purchase_date: date,
           transaction_id: null
         }
       ])
