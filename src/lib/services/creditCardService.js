@@ -229,7 +229,8 @@ export const creditCardService = {
 
     if (fetchErr) throw fetchErr;
 
-    const totalImpact = Number(purchase.total_amount) + Number(purchase.advance_fee || 0);
+    // Solo se devuelve lo que aún ocupaba cupo: las cuotas ya pagadas ya lo liberaron
+    const totalImpact = remainingCapital(purchase.total_amount, purchase.installments, purchase.installments_paid) + Number(purchase.advance_fee || 0);
 
     if (purchase.transaction_id) {
       await supabase.from("transactions").delete().eq("id", purchase.transaction_id);
