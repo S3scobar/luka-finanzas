@@ -26,7 +26,7 @@ Casi todas las apps de finanzas te piden demasiado: configurar cuentas, categor�
 
 <div align="center">
 
-| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **51 pruebas** | **21 versiones** |
+| **2 pasos** | **3 monedas** | **13 tablas con RLS** | **54 pruebas** | **22 versiones** |
 | :---: | :---: | :---: | :---: | :---: |
 | monto y categoría: registrado | COP, USD y EUR | cada usuario ve solo lo suyo | corren en cada PR | publicadas con CHANGELOG |
 
@@ -351,6 +351,7 @@ Cada iteración tiene su etiqueta y su entrada en el [CHANGELOG](CHANGELOG.md).
 | 3.6.0 | 5 dic | Importar movimientos con tu IA e ingresos frente al mes pasado |
 | 3.7.0 | 17 dic | Préstamos Me deben, cuotas libres hasta 64 y animación al transferir |
 | 3.7.1 | 19 dic | Hotfix: la pestaña Crédito mostraba error 500 |
+| 3.8.0 | 29 dic | Compra vieja en Tarjetas: registra compras con cuotas ya pagadas |
 
 ```bash
 git log --graph --oneline --decorate --first-parent develop

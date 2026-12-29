@@ -2,6 +2,7 @@
 import { supabase, requireUserId } from "../supabaseClient.js";
 import { walletService } from "./walletService.js";
 import { todayLocal } from "../utils.js";
+import { remainingCapital } from "../installments.js";
 
 const TRANSACTION_COLUMNS = `
   *,
@@ -115,7 +116,7 @@ export const transactionService = {
       await supabase.from("credit_card_purchases").delete().eq("id", linkedPurchase.id);
 
       if (linkedPurchase.card?.wallet_id) {
-        const totalImpact = Number(linkedPurchase.total_amount) + Number(linkedPurchase.advance_fee || 0);
+        const totalImpact = remainingCapital(linkedPurchase.total_amount, linkedPurchase.installments, linkedPurchase.installments_paid) + Number(linkedPurchase.advance_fee || 0);
         await walletService.adjustBalance(linkedPurchase.card.wallet_id, totalImpact, {
           max: Number(linkedPurchase.card.credit_limit)
         });
